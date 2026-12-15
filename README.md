@@ -1,5 +1,13 @@
 # Job Tracker – Rust Job Agent + Dashboard (PWA)
 
+> ### ⚠️ Personal project – built only in my own free time
+> **This project was created and is maintained by me personally, only in my own free time, outside working hours.**
+> - It is **not** related to my employer's business, clients, projects or work in any way.
+> - It was **not** created for, on behalf of, at the direction of, or funded by any employer.
+> - **No** employer code, data, documents, systems, devices, networks, accounts, tools, credentials or confidential information were used to build or run it.
+> - It runs only on **my personal** GitHub account, personal API keys and personal devices.
+> - It is **not** affiliated with or endorsed by any employer, and it is not part of any work deliverable.
+
 > © 2026 Sandeep Miriyala. Licensed under [Creative Commons Attribution-NonCommercial 4.0 International](LICENSE). Commercial use requires separate permission.
 
 Four times a day (around 10 AM, 1 PM, 4 PM and 8 PM IST) a GitHub Action runs a **Rust** agent that:
@@ -111,9 +119,36 @@ Add up to 10 alerts. Good ones:
 - **Cards / Table:** the table view is a sortable grid. Click any column header (Posted, Score, Job title, Company, Location, Source, Status) to sort; click again to reverse.
 - Clicking the **Posted today** card jumps to today's jobs.
 
-## Tracker data
-- Your statuses (Applied, Interview…) and edited letters are saved in the browser on each device.
-- Use **Backup** to download them and **Restore** on another device.
+## ▶ Find jobs now (one-click run)
+The green **▶ Find jobs now** button on the dashboard starts the Job Agent workflow straight away, so you don't have to wait for the next scheduled run.
+
+One-time setup on each device:
+1. Create a **fine-grained token** (github.com/settings/personal-access-tokens/new):
+   - Repository access: **Only select repositories** → `job-finder`
+   - Permissions → Repository → **Actions: Read and write**
+   - Pick an expiry (e.g. 1 year) → Generate → copy it.
+2. Click **▶ Find jobs now**, paste the token (the repo is filled in from the site address) → **Run now**.
+
+After that it's one click. The button shows *Starting… → Searching… 3:10 → Done*, and the new jobs load on their own.
+- A run takes about 3–6 minutes and uses about 2–3 Groq searches from the free daily limit, so use it when you need fresh jobs now.
+- The token is saved only in that browser, and it can only start or view workflows in this one repo. Use **Forget token** to remove it from a device.
+
+## Tracker data – same on every device (GitHub as the database)
+By default your statuses (Applied, Interview…) and edited cover letters are saved only in that browser. To keep them **the same on your phone and laptop**, connect a **private** GitHub repo:
+
+1. Create a **private** repo, e.g. `job-finder-data` (github.com/new → Private → tick *Add a README*).
+2. Create a **fine-grained token**: Repository access → **Only select repositories** → `job-finder-data`, then Permissions → **Contents: Read and write**.
+3. On the dashboard click **Sync** → enter `your-username/job-finder-data` and the token → **Connect**. Repeat on each device.
+
+How it works:
+- Everything is stored in `tracker.json` in that private repo. Each change is a commit, so you also get full history.
+- The dashboard syncs 2 seconds after each change, when you open the app, and every 2 minutes while it's open.
+- If two devices change things at the same time, both changes are kept. For the same job, the latest change wins.
+- Offline changes are saved on the device and sync when you're back online.
+- Jobs you've tracked stay in the Applied / Interview / Offer tabs even after they drop off the 10-day job list.
+- The dashboard refuses to connect to a public repo. Tokens are stored only in that browser; don't connect on a shared or office computer.
+- **Backup / Restore** still work as a manual export.
+- The dashboard's security policy allows connections only to its own site and `api.github.com`.
 
 ## Privacy
 - Your dashboard and its `jobs.json` are **public web pages**, and they include the cover letters.

@@ -1,5 +1,13 @@
 # Project Purpose, License, and Use
 
+> ### ⚠️ Personal project – built only in my own free time
+> **This project was created and is maintained by me personally, only in my own free time, outside working hours.**
+> - It is **not** related to my employer's business, clients, projects or work in any way.
+> - It was **not** created for, on behalf of, at the direction of, or funded by any employer.
+> - **No** employer code, data, documents, systems, devices, networks, accounts, tools, credentials or confidential information were used to build or run it.
+> - It runs only on **my personal** GitHub account, personal API keys and personal devices.
+> - It is **not** affiliated with or endorsed by any employer, and it is not part of any work deliverable.
+
 ## Purpose and current use
 
 Job Finder is an independent personal project created for learning and experimentation. It is developed outside the creator's working hours and is not created for, on behalf of, or at the direction of an employer. It is not affiliated with or endorsed by an employer and is not intended to interfere with employment responsibilities.
@@ -25,6 +33,11 @@ Search results can be outdated or inaccurate. Users should verify a listing on i
 ## Public data and privacy
 
 This is a public repository, and the dashboard and published job data may be publicly accessible. Profile details and job information submitted for scoring or letter generation may be sent to Groq. Do not put secrets, confidential information, or personal details in public files or prompts; keep API keys in GitHub Actions secrets.
+
+## Dashboard buttons that use GitHub
+- **▶ Find jobs now** starts the Job Agent workflow through the GitHub API, using a fine-grained token with *Actions: Read and write* on this repo only.
+- **Sync** saves tracker statuses to a separate **private** repo through the GitHub API, using a fine-grained token with *Contents: Read and write* on that repo only.
+- Both tokens are stored only in the browser of the device where they're entered, and are sent only to `api.github.com`.
 
 ## Automated schedules
 

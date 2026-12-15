@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <title>Job Tracker – Sandeep Miriyala</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -110,6 +110,17 @@
   .grid .nowrap { white-space:nowrap; }
   .grid select { padding:4px 6px; font-size:13px; }
   .grid .btn, .grid button { padding:5px 10px; font-size:13px; }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:#9aa3b2; vertical-align:middle; }
+  .dot.ok { background:#1f8a4c; } .dot.busy { background:#c98a00; } .dot.err { background:#d93025; }
+  .steps { margin:8px 0 4px 18px; padding:0; font-size:14px; line-height:1.5; }
+  .steps li { margin-bottom:6px; }
+  .note { font-size:12px; color:var(--muted); margin:6px 0 0; }
+  code { background:#f1f3f7; border-radius:4px; padding:1px 5px; font-size:13px; }
+  button.primary { background:var(--navy); color:#fff; border-color:var(--navy); }
+  .runbtn { background:#1f8a4c; color:#fff; border-color:#1f8a4c; }
+  .runbtn:disabled { opacity:.75; cursor:wait; }
+  .runlog { font-size:13px; color:var(--muted); margin-top:8px; min-height:18px; }
+  .warn { background:#fff7e6; border:1px solid #f3d19c; border-radius:8px; padding:8px 10px; font-size:13px; margin:8px 0; }
 </style>
 </head>
 <body>
@@ -123,6 +134,8 @@
       </div>
     </div>
     <div class="hbtns">
+      <button id="runBtn" class="runbtn" title="Search for new jobs now (starts the Job Agent on GitHub Actions)">▶ Find jobs now</button>
+      <button id="syncBtn" title="Save your tracker in a private GitHub repo, same on every device"><span id="syncDot" class="dot"></span> <span id="syncTxt">Sync</span></button>
       <button id="install" class="green">Install app</button>
       <button id="export" title="Save your Applied / Interview statuses to a file">Backup</button>
       <button id="import" title="Load statuses from a backup file">Restore</button>
@@ -178,6 +191,53 @@
     </div>
   </div>
 </dialog>
+<dialog id="syncDlg">
+  <div class="dlg">
+    <h2>Sync across devices</h2>
+    <div class="who">Your Applied / Interview / Offer statuses and edited letters are saved as <code>tracker.json</code> in a <b>private GitHub repo</b>. Every device you connect reads and writes the same file.</div>
+    <ol class="steps">
+      <li>Create a <b>private</b> repo, e.g. <code>job-finder-data</code>: <a href="https://github.com/new" target="_blank" rel="noopener noreferrer">github.com/new</a> → Private → tick <i>Add a README</i> → Create.</li>
+      <li>Create a token: <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Fine-grained token</a> → Repository access: <b>Only select repositories</b> → pick that repo → Permissions → <b>Contents: Read and write</b> → Generate. Copy the token.</li>
+      <li>Fill in below and press <b>Connect</b>. Do the same on each device.</li>
+    </ol>
+    <label>Private repo (owner/name)</label>
+    <input id="sRepo" placeholder="sandeep-miriyala/job-finder-data" autocomplete="off">
+    <label>Token</label>
+    <input id="sToken" type="password" placeholder="github_pat_…" autocomplete="off">
+    <p class="note">The token is saved only in this browser on this device. It can open only the one repo you chose. Don't connect on a shared or public computer.</p>
+    <div class="who" id="sStatus"></div>
+    <div class="foot">
+      <button id="sDisconnect">Disconnect this device</button>
+      <button id="sNow">Sync now</button>
+      <button id="sConnect" class="primary">Connect</button>
+      <button id="sClose">Close</button>
+    </div>
+  </div>
+</dialog>
+<dialog id="runDlg">
+  <div class="dlg">
+    <h2>Find jobs now</h2>
+    <div class="who">Starts the <b>Job Agent</b> workflow on GitHub Actions right away, instead of waiting for the next scheduled run (10 AM, 1 PM, 4 PM, 8 PM). It takes about 3–6 minutes, and new jobs load here on their own when it finishes.</div>
+    <div class="warn">Each run uses about 2–3 Groq web searches from your free daily limit. The 4 scheduled runs already use most of it, so use this only when you need fresh jobs now.</div>
+    <div id="rSetup">
+      <ol class="steps">
+        <li>Create a token: <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Fine-grained token</a> → Repository access: <b>Only select repositories</b> → <code id="rRepoName">job-finder</code> → Permissions → <b>Actions: Read and write</b> → Generate.</li>
+        <li>Paste it below. It's saved only in this browser on this device.</li>
+      </ol>
+      <label>Job Finder repo (owner/name)</label>
+      <input id="rRepo" autocomplete="off">
+      <label>Token (Actions: Read and write)</label>
+      <input id="rToken" type="password" placeholder="github_pat_…" autocomplete="off">
+    </div>
+    <div class="runlog" id="rStatus"></div>
+    <div class="foot">
+      <button id="rForget">Forget token</button>
+      <a id="rLink" class="btn" target="_blank" rel="noopener noreferrer" style="display:none">View on GitHub</a>
+      <button id="rStart" class="runbtn">▶ Run now</button>
+      <button id="rClose">Close</button>
+    </div>
+  </div>
+</dialog>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -214,11 +274,22 @@ let tab = "todo", source = "", selectedDate = todayStr(), tracker = {}, edits = 
 const jobDay = (j) => (/^\d{4}-\d{2}-\d{2}/.test(j.posted || "") ? j.posted.slice(0, 10) : j.first_seen || "");
 const jobsForSelectedDate = () => (selectedDate ? data.jobs.filter((j) => jobDay(j) === selectedDate) : data.jobs);
 // The date filter applies to "To apply" and "All". Shortlisted / Applied / Interview / Offer / Rejected always show every job.
-const jobsForTab = (t) => (t === "todo" || t === "all" ? jobsForSelectedDate() : data.jobs);
+const jobsForTab = (t) => (t === "todo" || t === "all" ? jobsForSelectedDate() : data.jobs.concat(ghostJobs()));
 try { tracker = JSON.parse(localStorage.getItem("tracker") || "{}"); } catch (e) {}
 try { edits = JSON.parse(localStorage.getItem("edits") || "{}"); } catch (e) {}
-const save = () => { try { localStorage.setItem("tracker", JSON.stringify(tracker)); localStorage.setItem("edits", JSON.stringify(edits)); } catch (e) {} };
+const saveLocal = () => { try { localStorage.setItem("tracker", JSON.stringify(tracker)); localStorage.setItem("edits", JSON.stringify(edits)); } catch (e) {} };
+const save = () => { saveLocal(); schedulePush(); };
 const statusOf = (j) => tracker[j.id]?.s || "New";
+// Jobs you tracked that have since dropped off the 10-day job list – kept from the tracker so Applied/Interview never lose them
+const ghostJobs = () => {
+  const have = new Set(data.jobs.map((j) => j.id));
+  return Object.entries(tracker)
+    .filter(([id, t]) => t && t.j && t.s !== "New" && !have.has(id) && safeJobUrl(t.j.url))
+    .map(([id, t]) => ({ id, title: String(t.j.title || ""), company: String(t.j.company || ""), location: String(t.j.location || ""), url: safeJobUrl(t.j.url),
+      source: String(t.j.source || ""), score: +t.j.score || 0, posted: String(t.j.posted || ""), first_seen: t.at, summary: "",
+      reason: "Saved in your tracker (no longer in the latest job list)", missing: [], cover_letter: "", ai: false }));
+};
+const findJob = (id) => data.jobs.find((x) => x.id === id) || ghostJobs().find((x) => x.id === id);
 
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.style.display = "block"; setTimeout(() => (t.style.display = "none"), 2200); }
 
@@ -232,7 +303,7 @@ function inTab(j, t) {
 function renderStats() {
   const jobs = jobsForSelectedDate();
   const count = (fn) => jobs.filter(fn).length;
-  const all = Object.values(tracker);
+  const all = Object.values(tracker).filter((t) => t && t.s !== "New");
   const tcount = (fn) => all.filter(fn).length; // tracker keeps history even after old jobs drop off
   const appliedToday = tcount((t) => t.applied === todayStr());
   const items = [
@@ -254,7 +325,7 @@ function renderChart() {
     const d = new Date(Date.now() - i * 86400000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
     days.push(d);
   }
-  const counts = days.map((d) => Object.values(tracker).filter((t) => t.applied === d).length);
+  const counts = days.map((d) => Object.values(tracker).filter((t) => t && t.s !== "New" && t.applied === d).length);
   const max = Math.max(1, ...counts);
   $("chart").innerHTML = days.map((d, i) => `<div class="bar" title="${d}: ${counts[i]} applied"><b>${counts[i] || ""}</b><div style="height:${(counts[i] / max) * 70}px"></div>${d.slice(8)}</div>`).join("");
 }
@@ -344,7 +415,7 @@ function renderAll() { renderStats(); renderChart(); renderSources(); renderTabs
 // ---------- Cover letter dialog ----------
 let current = null;
 function openLetter(id) {
-  const j = data.jobs.find((x) => x.id === id); if (!j) return;
+  const j = findJob(id); if (!j) return;
   current = j;
   const e = edits[id] || {};
   $("dTitle").textContent = j.title;
@@ -364,7 +435,7 @@ function updateMail() {
 }
 ["dEmail", "dSubject", "dLetter"].forEach((id) => $(id).addEventListener("input", () => {
   if (!current) return;
-  edits[current.id] = { email: $("dEmail").value, subject: $("dSubject").value, letter: $("dLetter").value };
+  edits[current.id] = { email: $("dEmail").value, subject: $("dSubject").value, letter: $("dLetter").value, ts: Date.now() };
   save(); updateMail();
 }));
 $("dCopy").onclick = async () => { try { await navigator.clipboard.writeText($("dLetter").value); toast("Cover letter copied"); } catch (e) { $("dLetter").select(); toast("Select and copy the text"); } };
@@ -437,8 +508,14 @@ syncView();
 $("list").addEventListener("change", (e) => {
   if (e.target.tagName !== "SELECT") return;
   const id = e.target.dataset.id, s = e.target.value, prev = tracker[id] || {};
-  tracker[id] = { s, at: todayStr(), applied: prev.applied || (["Applied", "Interview", "Offer"].includes(s) ? todayStr() : undefined) };
-  if (s === "New") delete tracker[id];
+  const j = findJob(id) || {};
+  if (s === "New") {
+    tracker[id] = { s: "New", at: todayStr(), ts: Date.now() }; // kept (not deleted) so other devices learn about the reset
+  } else {
+    tracker[id] = { s, at: todayStr(), ts: Date.now(),
+      applied: prev.applied || (["Applied", "Interview", "Offer"].includes(s) ? todayStr() : undefined),
+      j: { title: j.title, company: j.company, location: j.location, url: j.url, source: j.source, score: j.score, posted: j.posted } };
+  }
   save(); renderAll(); toast(`Marked as ${s}`);
 });
 ["q", "sort"].forEach((id) => $(id).addEventListener("input", renderList));
@@ -451,10 +528,210 @@ $("import").onclick = () => $("importFile").click();
 $("importFile").onchange = async (e) => {
   try {
     const d = JSON.parse(await e.target.files[0].text());
-    tracker = { ...tracker, ...(d.tracker || {}) }; edits = { ...edits, ...(d.edits || {}) };
+    tracker = mergeMaps(tracker, d.tracker); edits = mergeMaps(edits, d.edits);
     save(); renderAll(); toast("Statuses restored");
   } catch (err) { toast("That file is not a valid backup"); }
 };
+
+// ---------- Sync: a private GitHub repo as the database ----------
+// tracker.json = { tracker, edits, updated_at }. Each entry has ts (ms); when two devices differ, the newer entry wins.
+let sync = null, remoteSha = null, pushTimer = null, syncing = false, again = false, lastSync = 0;
+try { sync = JSON.parse(localStorage.getItem("jt-sync") || "null"); } catch (e) {}
+const DB_FILE = "tracker.json";
+const hdr = () => ({ Authorization: `Bearer ${sync.token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" });
+const fileUrl = () => `https://api.github.com/repos/${sync.repo}/contents/${DB_FILE}`;
+const b64enc = (str) => { const b = new TextEncoder().encode(str); let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
+const b64dec = (b64) => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, "")), (c) => c.charCodeAt(0)));
+function mergeMaps(a, b) {
+  const out = { ...(a || {}) };
+  for (const [k, v] of Object.entries(b || {})) if (!out[k] || (v?.ts || 0) > (out[k]?.ts || 0)) out[k] = v;
+  return out;
+}
+const canon = (o) => JSON.stringify(Object.keys(o || {}).sort().map((k) => [k, o[k]]));
+function setSync(state, msg) {
+  $("syncDot").className = "dot " + ({ ok: "ok", busy: "busy", err: "err" }[state] || "");
+  $("syncTxt").textContent = state === "ok" ? "Synced" : state === "busy" ? "Syncing…" : state === "err" ? "Sync error" : "Sync";
+  $("syncBtn").title = msg || (sync ? `Synced with ${sync.repo}` : "Save your tracker in a private GitHub repo, same on every device");
+  if ($("syncDlg").open) $("sStatus").textContent = msg || "";
+}
+async function pull() {
+  const r = await fetch(`${fileUrl()}?t=${Date.now()}`, { headers: hdr(), cache: "no-store" });
+  if (r.status === 404) { remoteSha = null; return {}; }
+  if (r.status === 401) throw new Error("Token is wrong or expired – create a new one and connect again.");
+  if (!r.ok) throw new Error(`GitHub said ${r.status}`);
+  const f = await r.json();
+  remoteSha = f.sha;
+  try { return JSON.parse(b64dec(f.content || "") || "{}"); } catch (e) { return {}; }
+}
+async function pushFile() {
+  const body = { message: `Tracker update ${new Date().toISOString()}`,
+    content: b64enc(JSON.stringify({ tracker, edits, updated_at: new Date().toISOString() }, null, 1)) };
+  if (remoteSha) body.sha = remoteSha;
+  const r = await fetch(fileUrl(), { method: "PUT", headers: hdr(), body: JSON.stringify(body) });
+  if (r.status === 409 || r.status === 422) return false; // another device saved first – pull, merge, try again
+  if (r.status === 403 || r.status === 404) throw new Error("This token can't write to that repo. Give it Contents: Read and write for the repo.");
+  if (!r.ok) throw new Error(`GitHub said ${r.status}`);
+  remoteSha = (await r.json()).content.sha;
+  return true;
+}
+async function syncNow() {
+  if (!sync) return;
+  if (syncing) { again = true; return; }
+  if (!navigator.onLine) { setSync("err", "Offline – changes are saved on this device and will sync when you're back online."); return; }
+  syncing = true; setSync("busy");
+  try {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const remote = await pull();
+      const t2 = mergeMaps(tracker, remote.tracker), e2 = mergeMaps(edits, remote.edits);
+      const localChanged = canon(t2) !== canon(tracker) || canon(e2) !== canon(edits);
+      const remoteChanged = canon(t2) !== canon(remote.tracker) || canon(e2) !== canon(remote.edits);
+      tracker = t2; edits = e2; saveLocal();
+      if (localChanged) renderAll();
+      if (!remoteChanged || (await pushFile())) break;
+    }
+    lastSync = Date.now();
+    setSync("ok", `Synced with ${sync.repo} at ${new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`);
+  } catch (err) {
+    setSync("err", err.message || "Sync failed");
+  } finally {
+    syncing = false;
+    if (again) { again = false; schedulePush(); }
+  }
+}
+function schedulePush() { if (!sync) return; clearTimeout(pushTimer); pushTimer = setTimeout(syncNow, 2000); }
+// Pick up changes made on other devices
+document.addEventListener("visibilitychange", () => { if (!document.hidden && sync && Date.now() - lastSync > 15000) syncNow(); });
+addEventListener("online", () => sync && syncNow());
+setInterval(() => { if (!document.hidden && sync) syncNow(); }, 120000);
+
+$("syncBtn").onclick = () => {
+  $("sRepo").value = sync?.repo || ""; $("sToken").value = sync?.token || "";
+  $("sDisconnect").style.display = $("sNow").style.display = sync ? "" : "none";
+  $("sStatus").textContent = sync ? $("syncBtn").title : "Not connected – your tracker is saved only on this device.";
+  $("syncDlg").showModal();
+};
+$("sClose").onclick = () => $("syncDlg").close();
+$("sNow").onclick = () => syncNow();
+$("sConnect").onclick = async () => {
+  const repo = $("sRepo").value.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\.git$/, "").replace(/\/$/, "");
+  const token = $("sToken").value.trim();
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !token) { $("sStatus").textContent = "Enter the repo as owner/name and paste the token."; return; }
+  $("sStatus").textContent = "Checking…";
+  try {
+    const r = await fetch(`https://api.github.com/repos/${repo}`, { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" }, cache: "no-store" });
+    if (r.status === 401) throw new Error("GitHub rejected the token. Copy it again.");
+    if (!r.ok) throw new Error("Repo not found, or the token can't open it. Check the name and the token's repository access.");
+    const info = await r.json();
+    if (!info.private) throw new Error("That repo is public – anyone could read your tracker. Make it private (Settings → Danger Zone → Change visibility) and try again.");
+    if (info.permissions && !info.permissions.push) throw new Error("The token can read but not write. Give it Contents: Read and write.");
+    sync = { repo, token };
+    try { localStorage.setItem("jt-sync", JSON.stringify(sync)); } catch (e) {}
+    $("sDisconnect").style.display = $("sNow").style.display = "";
+    await syncNow();
+    if ($("syncTxt").textContent === "Synced") toast("Connected – this device now syncs");
+  } catch (err) { $("sStatus").textContent = err.message; }
+};
+$("sDisconnect").onclick = () => {
+  sync = null; remoteSha = null;
+  try { localStorage.removeItem("jt-sync"); } catch (e) {}
+  $("sToken").value = ""; setSync("off"); $("sStatus").textContent = "Disconnected. Your tracker stays on this device and in the repo.";
+  $("sDisconnect").style.display = $("sNow").style.display = "none";
+};
+setSync(sync ? "busy" : "off");
+
+// ---------- Run now: start the Job Agent workflow on GitHub Actions ----------
+let runCfg = null, runTimer = null;
+try { runCfg = JSON.parse(localStorage.getItem("jt-run") || "null"); } catch (e) {}
+// This site's own repo, from its address: https://OWNER.github.io/REPO/
+const siteRepo = () => {
+  const owner = location.hostname.endsWith(".github.io") ? location.hostname.split(".")[0] : "";
+  const repo = location.pathname.split("/").filter(Boolean)[0] || "";
+  return owner && repo ? `${owner}/${repo}` : "";
+};
+const WORKFLOW = "job-agent.yml";
+const runHdr = () => ({ Authorization: `Bearer ${runCfg.token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" });
+const runApi = (path) => `https://api.github.com/repos/${runCfg.repo}/actions/${path}`;
+function runState(text, busy) {
+  $("runBtn").disabled = !!busy;
+  $("runBtn").textContent = busy ? `⏳ ${text}` : "▶ Find jobs now";
+  $("rStatus").textContent = text;
+}
+function openRun() {
+  const repo = runCfg?.repo || siteRepo();
+  $("rRepo").value = repo; $("rRepoName").textContent = repo || "your job-finder repo";
+  $("rToken").value = runCfg?.token || "";
+  $("rSetup").style.display = runCfg ? "none" : "";
+  $("rForget").style.display = runCfg ? "" : "none";
+  if (!$("runBtn").disabled) $("rStatus").textContent = runCfg ? `Ready – will start ${WORKFLOW} in ${runCfg.repo}.` : "";
+  $("runDlg").showModal();
+}
+async function startRun() {
+  if (!runCfg) {
+    const repo = $("rRepo").value.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\.git$/, "").replace(/\/$/, "");
+    const token = $("rToken").value.trim();
+    if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !token) { $("rStatus").textContent = "Enter the repo as owner/name and paste the token."; return; }
+    runCfg = { repo, token };
+  }
+  if (!navigator.onLine) { $("rStatus").textContent = "You're offline."; return; }
+  runState("Starting…", true);
+  const startedAt = Date.now() - 5000;
+  try {
+    const r = await fetch(runApi(`workflows/${WORKFLOW}/dispatches`), { method: "POST", headers: runHdr(), body: JSON.stringify({ ref: "main" }) });
+    if (r.status === 401) throw new Error("GitHub rejected the token. Create a new one and try again.");
+    if (r.status === 403) throw new Error("This token can't start workflows. Give it Actions: Read and write for this repo.");
+    if (r.status === 404) throw new Error("Repo or workflow not found. Check the repo name, and that the token can access it.");
+    if (r.status !== 204 && !r.ok) throw new Error(`GitHub said ${r.status}`);
+    try { localStorage.setItem("jt-run", JSON.stringify(runCfg)); } catch (e) {}
+    $("rSetup").style.display = "none"; $("rForget").style.display = "";
+    toast("Job search started");
+    watchRun(startedAt, data.updated_at);
+  } catch (err) {
+    if (!localStorage.getItem("jt-run")) runCfg = null;
+    runState("", false); $("rStatus").textContent = err.message || "Couldn't start the run";
+  }
+}
+function watchRun(startedAt, prevUpdated) {
+  clearTimeout(runTimer);
+  let runId = null, tries = 0;
+  const tick = async () => {
+    tries++;
+    const mins = Math.floor((Date.now() - startedAt) / 60000), secs = Math.floor(((Date.now() - startedAt) % 60000) / 1000);
+    const took = `${mins}:${String(secs).padStart(2, "0")}`;
+    try {
+      if (!runId) {
+        const r = await fetch(runApi(`workflows/${WORKFLOW}/runs?event=workflow_dispatch&per_page=5&t=${Date.now()}`), { headers: runHdr(), cache: "no-store" });
+        const runs = r.ok ? (await r.json()).workflow_runs || [] : [];
+        const mine = runs.find((x) => Date.parse(x.created_at) >= startedAt);
+        if (mine) { runId = mine.id; $("rLink").href = mine.html_url; $("rLink").style.display = ""; }
+      }
+      if (runId) {
+        const r = await fetch(runApi(`runs/${runId}?t=${Date.now()}`), { headers: runHdr(), cache: "no-store" });
+        const run = r.ok ? await r.json() : {};
+        if (run.status === "completed") {
+          if (run.conclusion !== "success") { runState("", false); $("rStatus").textContent = `The run finished with "${run.conclusion}". Open it on GitHub to see why.`; toast("Job search didn't finish – see GitHub"); return; }
+          runState(`Done – loading new jobs… (${took})`, true);
+          // Pages can take a minute to serve the new jobs.json
+          for (let i = 0; i < 12; i++) {
+            const d = await loadJobs(true);
+            if (d && d.updated_at !== prevUpdated) { runState("", false); $("rStatus").textContent = `Finished in ${took}. New jobs loaded.`; toast("New jobs loaded"); return; }
+            await new Promise((res) => setTimeout(res, 10000));
+          }
+          runState("", false); $("rStatus").textContent = "Finished. If the list hasn't changed, press Ctrl + F5 in a minute."; return;
+        }
+        runState(`${run.status === "queued" ? "Queued" : "Searching"}… ${took}`, true);
+      } else {
+        runState(`Starting… ${took}`, true);
+      }
+    } catch (e) { runState(`Checking… ${took}`, true); }
+    if (tries > 150) { runState("", false); $("rStatus").textContent = "Still running – check the Actions tab on GitHub."; return; }
+    runTimer = setTimeout(tick, 8000);
+  };
+  runTimer = setTimeout(tick, 4000);
+}
+$("runBtn").onclick = openRun;
+$("rStart").onclick = startRun;
+$("rClose").onclick = () => $("runDlg").close();
+$("rForget").onclick = () => { runCfg = null; try { localStorage.removeItem("jt-run"); } catch (e) {} $("rToken").value = ""; openRun(); $("rStatus").textContent = "Token removed from this device."; };
 
 // ---------- PWA ----------
 function net() { $("offline").style.display = navigator.onLine ? "none" : "block"; }
@@ -465,7 +742,8 @@ $("install").onclick = async () => { if (!installEvt) return; installEvt.prompt(
 if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 
 // ---------- Load ----------
-fetch("jobs.json", { cache: "no-store" })
+function loadJobs(bust) {
+  return fetch(bust ? `jobs.json?t=${Date.now()}` : "jobs.json", { cache: "no-store" })
   .then((r) => { if (!r.ok) throw new Error(); return r.json(); })
   .then((d) => {
     data = d;
@@ -488,8 +766,16 @@ fetch("jobs.json", { cache: "no-store" })
     const upd = d.updated_at ? new Date(d.updated_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }) : "–";
     $("sub").textContent = `Updated ${upd} IST · auto-updates at ${(d.next_runs_ist || []).join(", ")} · ${d.ai_enabled ? "AI scoring + cover letters on" : "add GROQ_API_KEY for AI"}`;
     renderAll();
+    if (sync && !bust) syncNow();
+    return d;
   })
-  .catch(() => { $("list").innerHTML = '<div class="empty">No job data yet. In GitHub: Actions → “Job Agent” → Run workflow.</div>'; renderAll(); });
+  .catch(() => {
+    if (bust) return null;
+    $("list").innerHTML = '<div class="empty">No job data yet. Click <b>▶ Find jobs now</b>, or in GitHub: Actions → “Job Agent” → Run workflow.</div>';
+    renderAll(); if (sync) syncNow(); return null;
+  });
+}
+loadJobs();
 </script>
 </body>
 </html>
