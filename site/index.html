@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <title>Job Tracker – Sandeep Miriyala</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -117,7 +117,13 @@
   .note { font-size:12px; color:var(--muted); margin:6px 0 0; }
   code { background:#f1f3f7; border-radius:4px; padding:1px 5px; font-size:13px; }
   button.primary { background:var(--navy); color:#fff; border-color:var(--navy); }
-  .runbtn { background:#1f8a4c; color:#fff; border-color:#1f8a4c; }
+  [hidden] { display:none !important; }
+  .runbtn { background:#1f8a4c; color:#fff; border-color:#1f8a4c; font-weight:700; }
+  .signin { display:inline-flex; align-items:center; padding:8px 14px; border-radius:8px; background:var(--navy); color:#fff; font-weight:700; text-decoration:none; }
+  .syncstate { display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--muted); padding:0 4px; }
+  .runstatus { max-width:1180px; margin:10px auto 0; padding:10px 14px; border-radius:10px; background:#eaf6ef; border:1px solid #b8dfc8; color:#14532d; font-size:14px; }
+  .runstatus.err { background:#fdecec; border-color:#f3b9b9; color:#7f1d1d; }
+  .runstatus a { color:inherit; font-weight:700; margin-left:6px; }
   .runbtn:disabled { opacity:.75; cursor:wait; }
   .runlog { font-size:13px; color:var(--muted); margin-top:8px; min-height:18px; }
   .warn { background:#fff7e6; border:1px solid #f3d19c; border-radius:8px; padding:8px 10px; font-size:13px; margin:8px 0; }
@@ -134,14 +140,17 @@
       </div>
     </div>
     <div class="hbtns">
-      <button id="runBtn" class="runbtn" title="Search for new jobs now (starts the Job Agent on GitHub Actions)">▶ Find jobs now</button>
-      <button id="syncBtn" title="Save your tracker in a private GitHub repo, same on every device"><span id="syncDot" class="dot"></span> <span id="syncTxt">Sync</span></button>
+      <button id="runBtn" class="runbtn" hidden title="Search for new jobs now">▶ Find jobs now</button>
+      <span id="syncState" class="syncstate" hidden role="status"><span id="syncDot" class="dot"></span> <span id="syncTxt">Syncing…</span></span>
+      <a id="signIn" class="signin" href="/api/login" hidden>Sign in with GitHub</a>
+      <button id="signOut" hidden title="Sign out on this device">Sign out</button>
       <button id="install" class="green">Install app</button>
       <button id="export" title="Save your Applied / Interview statuses to a file">Backup</button>
       <button id="import" title="Load statuses from a backup file">Restore</button>
       <input type="file" id="importFile" accept="application/json" hidden>
     </div>
   </header>
+  <div id="runStatus" class="runstatus" role="status" aria-live="polite" hidden><span id="runText"></span> <a id="runLink" target="_blank" rel="noopener noreferrer" hidden>View on GitHub</a></div>
   <div id="offline">You're offline – showing the last saved jobs.</div>
 
   <section class="stats" id="stats"></section>
@@ -188,53 +197,6 @@
       <a id="dMail" class="btn">Open in email</a>
       <a id="dApply" class="btn primary" target="_blank" rel="noopener noreferrer">Open job & apply</a>
       <button id="dClose">Close</button>
-    </div>
-  </div>
-</dialog>
-<dialog id="syncDlg">
-  <div class="dlg">
-    <h2>Sync across devices</h2>
-    <div class="who">Your Applied / Interview / Offer statuses and edited letters are saved as <code>tracker.json</code> in a <b>private GitHub repo</b>. Every device you connect reads and writes the same file.</div>
-    <ol class="steps">
-      <li>Create a <b>private</b> repo, e.g. <code>job-finder-data</code>: <a href="https://github.com/new" target="_blank" rel="noopener noreferrer">github.com/new</a> → Private → tick <i>Add a README</i> → Create.</li>
-      <li>Create a token: <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Fine-grained token</a> → Repository access: <b>Only select repositories</b> → pick that repo → Permissions → <b>Contents: Read and write</b> → Generate. Copy the token.</li>
-      <li>Fill in below and press <b>Connect</b>. Do the same on each device.</li>
-    </ol>
-    <label>Private repo (owner/name)</label>
-    <input id="sRepo" placeholder="sandeep-miriyala/job-finder-data" autocomplete="off">
-    <label>Token</label>
-    <input id="sToken" type="password" placeholder="github_pat_…" autocomplete="off">
-    <p class="note">The token is saved only in this browser on this device. It can open only the one repo you chose. Don't connect on a shared or public computer.</p>
-    <div class="who" id="sStatus"></div>
-    <div class="foot">
-      <button id="sDisconnect">Disconnect this device</button>
-      <button id="sNow">Sync now</button>
-      <button id="sConnect" class="primary">Connect</button>
-      <button id="sClose">Close</button>
-    </div>
-  </div>
-</dialog>
-<dialog id="runDlg">
-  <div class="dlg">
-    <h2>Find jobs now</h2>
-    <div class="who">Starts the <b>Job Agent</b> workflow on GitHub Actions right away, instead of waiting for the next scheduled run (10 AM, 1 PM, 4 PM, 8 PM). It takes about 3–6 minutes, and new jobs load here on their own when it finishes.</div>
-    <div class="warn">Each run uses about 2–3 Groq web searches from your free daily limit. The 4 scheduled runs already use most of it, so use this only when you need fresh jobs now.</div>
-    <div id="rSetup">
-      <ol class="steps">
-        <li>Create a token: <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Fine-grained token</a> → Repository access: <b>Only select repositories</b> → <code id="rRepoName">job-finder</code> → Permissions → <b>Actions: Read and write</b> → Generate.</li>
-        <li>Paste it below. It's saved only in this browser on this device.</li>
-      </ol>
-      <label>Job Finder repo (owner/name)</label>
-      <input id="rRepo" autocomplete="off">
-      <label>Token (Actions: Read and write)</label>
-      <input id="rToken" type="password" placeholder="github_pat_…" autocomplete="off">
-    </div>
-    <div class="runlog" id="rStatus"></div>
-    <div class="foot">
-      <button id="rForget">Forget token</button>
-      <a id="rLink" class="btn" target="_blank" rel="noopener noreferrer" style="display:none">View on GitHub</a>
-      <button id="rStart" class="runbtn">▶ Run now</button>
-      <button id="rClose">Close</button>
     </div>
   </div>
 </dialog>
@@ -533,64 +495,61 @@ $("importFile").onchange = async (e) => {
   } catch (err) { toast("That file is not a valid backup"); }
 };
 
-// ---------- Sync: a private GitHub repo as the database ----------
-// tracker.json = { tracker, edits, updated_at }. Each entry has ts (ms); when two devices differ, the newer entry wins.
-let sync = null, remoteSha = null, pushTimer = null, syncing = false, again = false, lastSync = 0;
-try { sync = JSON.parse(localStorage.getItem("jt-sync") || "null"); } catch (e) {}
-const DB_FILE = "tracker.json";
-const hdr = () => ({ Authorization: `Bearer ${sync.token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" });
-const fileUrl = () => `https://api.github.com/repos/${sync.repo}/contents/${DB_FILE}`;
-const b64enc = (str) => { const b = new TextEncoder().encode(str); let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
-const b64dec = (b64) => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, "")), (c) => c.charCodeAt(0)));
+// ---------- Backend (Vercel): sign-in, tracker sync and Find jobs now ----------
+// GitHub tokens live only on the server. This page just signs you in once per device.
+// On GitHub Pages there is no backend, so the tracker stays on this device.
+try { localStorage.removeItem("jt-sync"); localStorage.removeItem("jt-run"); } catch (e) {} // older versions kept tokens here
+let me = null, backend = false, feats = {}, pushTimer = null, syncing = false, again = false, lastSync = 0;
+const api = (path, opts = {}) => fetch(`/api/${path}`, {
+  credentials: "same-origin", cache: "no-store", ...opts,
+  headers: { "X-Job-Finder": "1", ...(opts.body ? { "Content-Type": "application/json" } : {}) },
+});
 function mergeMaps(a, b) {
   const out = { ...(a || {}) };
   for (const [k, v] of Object.entries(b || {})) if (!out[k] || (v?.ts || 0) > (out[k]?.ts || 0)) out[k] = v;
   return out;
 }
 const canon = (o) => JSON.stringify(Object.keys(o || {}).sort().map((k) => [k, o[k]]));
+const clock = () => new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+
+function renderAccount() {
+  $("signIn").hidden = !backend || !!me || !feats.signIn;
+  $("signOut").hidden = !me;
+  $("signOut").title = me ? `Signed in as @${me} – sign out on this device` : "";
+  $("runBtn").hidden = !me || !feats.run;
+  $("syncState").hidden = !me || !feats.sync;
+}
 function setSync(state, msg) {
   $("syncDot").className = "dot " + ({ ok: "ok", busy: "busy", err: "err" }[state] || "");
-  $("syncTxt").textContent = state === "ok" ? "Synced" : state === "busy" ? "Syncing…" : state === "err" ? "Sync error" : "Sync";
-  $("syncBtn").title = msg || (sync ? `Synced with ${sync.repo}` : "Save your tracker in a private GitHub repo, same on every device");
-  if ($("syncDlg").open) $("sStatus").textContent = msg || "";
+  $("syncTxt").textContent = state === "ok" ? "Synced" : state === "busy" ? "Syncing…" : "Not synced";
+  $("syncState").title = msg || "";
 }
-async function pull() {
-  const r = await fetch(`${fileUrl()}?t=${Date.now()}`, { headers: hdr(), cache: "no-store" });
-  if (r.status === 404) { remoteSha = null; return {}; }
-  if (r.status === 401) throw new Error("Token is wrong or expired – create a new one and connect again.");
-  if (!r.ok) throw new Error(`GitHub said ${r.status}`);
-  const f = await r.json();
-  remoteSha = f.sha;
-  try { return JSON.parse(b64dec(f.content || "") || "{}"); } catch (e) { return {}; }
-}
-async function pushFile() {
-  const body = { message: `Tracker update ${new Date().toISOString()}`,
-    content: b64enc(JSON.stringify({ tracker, edits, updated_at: new Date().toISOString() }, null, 1)) };
-  if (remoteSha) body.sha = remoteSha;
-  const r = await fetch(fileUrl(), { method: "PUT", headers: hdr(), body: JSON.stringify(body) });
-  if (r.status === 409 || r.status === 422) return false; // another device saved first – pull, merge, try again
-  if (r.status === 403 || r.status === 404) throw new Error("This token can't write to that repo. Give it Contents: Read and write for the repo.");
-  if (!r.ok) throw new Error(`GitHub said ${r.status}`);
-  remoteSha = (await r.json()).content.sha;
-  return true;
+async function initBackend() {
+  try {
+    const r = await api("me");
+    if (!(r.headers.get("content-type") || "").includes("application/json")) return; // no backend here
+    const d = await r.json();
+    backend = true; me = d.signedIn ? d.user : null; feats = d.features || {};
+  } catch (e) { return; }
+  renderAccount();
+  if (me && feats.sync) syncNow();
+  if (me && feats.run) resumeRun();
 }
 async function syncNow() {
-  if (!sync) return;
+  if (!me || !feats.sync) return;
   if (syncing) { again = true; return; }
-  if (!navigator.onLine) { setSync("err", "Offline – changes are saved on this device and will sync when you're back online."); return; }
+  if (!navigator.onLine) { setSync("err", "Offline – your changes are saved on this device and sync when you're back online."); return; }
   syncing = true; setSync("busy");
   try {
-    for (let attempt = 0; attempt < 3; attempt++) {
-      const remote = await pull();
-      const t2 = mergeMaps(tracker, remote.tracker), e2 = mergeMaps(edits, remote.edits);
-      const localChanged = canon(t2) !== canon(tracker) || canon(e2) !== canon(edits);
-      const remoteChanged = canon(t2) !== canon(remote.tracker) || canon(e2) !== canon(remote.edits);
-      tracker = t2; edits = e2; saveLocal();
-      if (localChanged) renderAll();
-      if (!remoteChanged || (await pushFile())) break;
-    }
-    lastSync = Date.now();
-    setSync("ok", `Synced with ${sync.repo} at ${new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`);
+    const r = await api("tracker", { method: "PUT", body: JSON.stringify({ tracker, edits }) });
+    if (r.status === 401) { me = null; renderAccount(); throw new Error("Signed out – sign in again to sync."); }
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || "Sync failed");
+    const t2 = mergeMaps(tracker, d.tracker), e2 = mergeMaps(edits, d.edits);
+    const changed = canon(t2) !== canon(tracker) || canon(e2) !== canon(edits);
+    tracker = t2; edits = e2; saveLocal();
+    if (changed) renderAll();
+    lastSync = Date.now(); setSync("ok", `Same on all your devices. Last synced ${clock()}.`);
   } catch (err) {
     setSync("err", err.message || "Sync failed");
   } finally {
@@ -598,140 +557,77 @@ async function syncNow() {
     if (again) { again = false; schedulePush(); }
   }
 }
-function schedulePush() { if (!sync) return; clearTimeout(pushTimer); pushTimer = setTimeout(syncNow, 2000); }
-// Pick up changes made on other devices
-document.addEventListener("visibilitychange", () => { if (!document.hidden && sync && Date.now() - lastSync > 15000) syncNow(); });
-addEventListener("online", () => sync && syncNow());
-setInterval(() => { if (!document.hidden && sync) syncNow(); }, 120000);
+function schedulePush() { if (!me || !feats.sync) return; clearTimeout(pushTimer); pushTimer = setTimeout(syncNow, 1500); }
+document.addEventListener("visibilitychange", () => { if (!document.hidden && me && Date.now() - lastSync > 15000) syncNow(); });
+addEventListener("online", () => me && syncNow());
+setInterval(() => { if (!document.hidden && me) syncNow(); }, 60000);
+$("signOut").onclick = async () => {
+  try { await api("logout", { method: "POST" }); } catch (e) {}
+  me = null; renderAccount(); toast("Signed out on this device");
+};
 
-$("syncBtn").onclick = () => {
-  $("sRepo").value = sync?.repo || ""; $("sToken").value = sync?.token || "";
-  $("sDisconnect").style.display = $("sNow").style.display = sync ? "" : "none";
-  $("sStatus").textContent = sync ? $("syncBtn").title : "Not connected – your tracker is saved only on this device.";
-  $("syncDlg").showModal();
-};
-$("sClose").onclick = () => $("syncDlg").close();
-$("sNow").onclick = () => syncNow();
-$("sConnect").onclick = async () => {
-  const repo = $("sRepo").value.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\.git$/, "").replace(/\/$/, "");
-  const token = $("sToken").value.trim();
-  if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !token) { $("sStatus").textContent = "Enter the repo as owner/name and paste the token."; return; }
-  $("sStatus").textContent = "Checking…";
-  try {
-    const r = await fetch(`https://api.github.com/repos/${repo}`, { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" }, cache: "no-store" });
-    if (r.status === 401) throw new Error("GitHub rejected the token. Copy it again.");
-    if (!r.ok) throw new Error("Repo not found, or the token can't open it. Check the name and the token's repository access.");
-    const info = await r.json();
-    if (!info.private) throw new Error("That repo is public – anyone could read your tracker. Make it private (Settings → Danger Zone → Change visibility) and try again.");
-    if (info.permissions && !info.permissions.push) throw new Error("The token can read but not write. Give it Contents: Read and write.");
-    sync = { repo, token };
-    try { localStorage.setItem("jt-sync", JSON.stringify(sync)); } catch (e) {}
-    $("sDisconnect").style.display = $("sNow").style.display = "";
-    await syncNow();
-    if ($("syncTxt").textContent === "Synced") toast("Connected – this device now syncs");
-  } catch (err) { $("sStatus").textContent = err.message; }
-};
-$("sDisconnect").onclick = () => {
-  sync = null; remoteSha = null;
-  try { localStorage.removeItem("jt-sync"); } catch (e) {}
-  $("sToken").value = ""; setSync("off"); $("sStatus").textContent = "Disconnected. Your tracker stays on this device and in the repo.";
-  $("sDisconnect").style.display = $("sNow").style.display = "none";
-};
-setSync(sync ? "busy" : "off");
-
-// ---------- Run now: start the Job Agent workflow on GitHub Actions ----------
-let runCfg = null, runTimer = null;
-try { runCfg = JSON.parse(localStorage.getItem("jt-run") || "null"); } catch (e) {}
-// This site's own repo, from its address: https://OWNER.github.io/REPO/
-const siteRepo = () => {
-  const owner = location.hostname.endsWith(".github.io") ? location.hostname.split(".")[0] : "";
-  const repo = location.pathname.split("/").filter(Boolean)[0] || "";
-  return owner && repo ? `${owner}/${repo}` : "";
-};
-const WORKFLOW = "job-agent.yml";
-const runHdr = () => ({ Authorization: `Bearer ${runCfg.token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" });
-const runApi = (path) => `https://api.github.com/repos/${runCfg.repo}/actions/${path}`;
-function runState(text, busy) {
-  $("runBtn").disabled = !!busy;
-  $("runBtn").textContent = busy ? `⏳ ${text}` : "▶ Find jobs now";
-  $("rStatus").textContent = text;
+// ---------- Find jobs now: one click, the server starts the Job Agent ----------
+let runTimer = null, runBusy = false;
+function runUi(text) {
+  $("runBtn").disabled = !!text;
+  $("runBtn").textContent = text ? `⏳ ${text}` : "▶ Find jobs now";
 }
-function openRun() {
-  const repo = runCfg?.repo || siteRepo();
-  $("rRepo").value = repo; $("rRepoName").textContent = repo || "your job-finder repo";
-  $("rToken").value = runCfg?.token || "";
-  $("rSetup").style.display = runCfg ? "none" : "";
-  $("rForget").style.display = runCfg ? "" : "none";
-  if (!$("runBtn").disabled) $("rStatus").textContent = runCfg ? `Ready – will start ${WORKFLOW} in ${runCfg.repo}.` : "";
-  $("runDlg").showModal();
+function runNote(text, isErr, url) {
+  $("runStatus").hidden = !text; $("runStatus").classList.toggle("err", !!isErr);
+  $("runText").textContent = text || "";
+  $("runLink").hidden = !url; if (url) $("runLink").href = url;
 }
-async function startRun() {
-  if (!runCfg) {
-    const repo = $("rRepo").value.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\.git$/, "").replace(/\/$/, "");
-    const token = $("rToken").value.trim();
-    if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !token) { $("rStatus").textContent = "Enter the repo as owner/name and paste the token."; return; }
-    runCfg = { repo, token };
-  }
-  if (!navigator.onLine) { $("rStatus").textContent = "You're offline."; return; }
-  runState("Starting…", true);
-  const startedAt = Date.now() - 5000;
+function resumeRun() {
+  let since = 0;
+  try { since = +localStorage.getItem("jt-run-since") || 0; } catch (e) {}
+  if (since && Date.now() - since < 20 * 60000) watchRun(since, data.updated_at);
+}
+$("runBtn").onclick = async () => {
+  if (runBusy) return;
+  runBusy = true; runUi("Starting…"); runNote("");
   try {
-    const r = await fetch(runApi(`workflows/${WORKFLOW}/dispatches`), { method: "POST", headers: runHdr(), body: JSON.stringify({ ref: "main" }) });
-    if (r.status === 401) throw new Error("GitHub rejected the token. Create a new one and try again.");
-    if (r.status === 403) throw new Error("This token can't start workflows. Give it Actions: Read and write for this repo.");
-    if (r.status === 404) throw new Error("Repo or workflow not found. Check the repo name, and that the token can access it.");
-    if (r.status !== 204 && !r.ok) throw new Error(`GitHub said ${r.status}`);
-    try { localStorage.setItem("jt-run", JSON.stringify(runCfg)); } catch (e) {}
-    $("rSetup").style.display = "none"; $("rForget").style.display = "";
+    const r = await api("run", { method: "POST" });
+    const d = await r.json();
+    if (r.status === 409 && d.running) { toast("A search is already running – showing its progress"); return watchRun(Date.parse(d.created_at) || Date.now(), data.updated_at); }
+    if (r.status === 401) { me = null; renderAccount(); throw new Error("Please sign in again."); }
+    if (!r.ok) throw new Error(d.error || "Couldn't start the search");
+    const since = Date.parse(d.started);
+    try { localStorage.setItem("jt-run-since", String(since)); } catch (e) {}
     toast("Job search started");
-    watchRun(startedAt, data.updated_at);
+    watchRun(since, data.updated_at);
   } catch (err) {
-    if (!localStorage.getItem("jt-run")) runCfg = null;
-    runState("", false); $("rStatus").textContent = err.message || "Couldn't start the run";
+    runBusy = false; runUi(""); runNote(err.message || "Couldn't start the search", true);
   }
-}
-function watchRun(startedAt, prevUpdated) {
-  clearTimeout(runTimer);
-  let runId = null, tries = 0;
+};
+function watchRun(since, prevUpdated) {
+  clearTimeout(runTimer); runBusy = true;
+  const t0 = Date.now(), iso = new Date(since).toISOString();
   const tick = async () => {
-    tries++;
-    const mins = Math.floor((Date.now() - startedAt) / 60000), secs = Math.floor(((Date.now() - startedAt) % 60000) / 1000);
-    const took = `${mins}:${String(secs).padStart(2, "0")}`;
+    const s = Math.floor((Date.now() - since) / 1000), took = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
     try {
-      if (!runId) {
-        const r = await fetch(runApi(`workflows/${WORKFLOW}/runs?event=workflow_dispatch&per_page=5&t=${Date.now()}`), { headers: runHdr(), cache: "no-store" });
-        const runs = r.ok ? (await r.json()).workflow_runs || [] : [];
-        const mine = runs.find((x) => Date.parse(x.created_at) >= startedAt);
-        if (mine) { runId = mine.id; $("rLink").href = mine.html_url; $("rLink").style.display = ""; }
-      }
-      if (runId) {
-        const r = await fetch(runApi(`runs/${runId}?t=${Date.now()}`), { headers: runHdr(), cache: "no-store" });
-        const run = r.ok ? await r.json() : {};
-        if (run.status === "completed") {
-          if (run.conclusion !== "success") { runState("", false); $("rStatus").textContent = `The run finished with "${run.conclusion}". Open it on GitHub to see why.`; toast("Job search didn't finish – see GitHub"); return; }
-          runState(`Done – loading new jobs… (${took})`, true);
-          // Pages can take a minute to serve the new jobs.json
-          for (let i = 0; i < 12; i++) {
-            const d = await loadJobs(true);
-            if (d && d.updated_at !== prevUpdated) { runState("", false); $("rStatus").textContent = `Finished in ${took}. New jobs loaded.`; toast("New jobs loaded"); return; }
-            await new Promise((res) => setTimeout(res, 10000));
-          }
-          runState("", false); $("rStatus").textContent = "Finished. If the list hasn't changed, press Ctrl + F5 in a minute."; return;
+      const r = await api(`run?since=${encodeURIComponent(iso)}`);
+      const d = await r.json();
+      if (d.status === "completed") {
+        try { localStorage.removeItem("jt-run-since"); } catch (e) {}
+        if (d.conclusion !== "success") { runBusy = false; runUi(""); runNote(`The search finished with "${d.conclusion}".`, true, d.url); return; }
+        runUi("Loading new jobs…");
+        for (let i = 0; i < 12; i++) {
+          const nd = await loadJobs(true);
+          if (nd && nd.updated_at !== prevUpdated) break;
+          await new Promise((res) => setTimeout(res, 10000));
         }
-        runState(`${run.status === "queued" ? "Queued" : "Searching"}… ${took}`, true);
-      } else {
-        runState(`Starting… ${took}`, true);
+        runBusy = false; runUi(""); runNote(`Done in ${took}. New jobs are loaded.`, false, d.url); toast("New jobs loaded");
+        setTimeout(() => runNote(""), 15000);
+        return;
       }
-    } catch (e) { runState(`Checking… ${took}`, true); }
-    if (tries > 150) { runState("", false); $("rStatus").textContent = "Still running – check the Actions tab on GitHub."; return; }
+      runUi(`${d.status === "queued" || d.status === "starting" ? "Starting" : "Searching"}… ${took}`);
+      if (d.url) runNote("Searching job sites. This takes about 3–6 minutes; you can keep using the dashboard.", false, d.url);
+    } catch (e) { runUi(`Checking… ${took}`); }
+    if (Date.now() - t0 > 25 * 60000) { runBusy = false; runUi(""); runNote("Still running – check the Actions tab on GitHub.", true); return; }
     runTimer = setTimeout(tick, 8000);
   };
-  runTimer = setTimeout(tick, 4000);
+  runUi("Starting…"); runTimer = setTimeout(tick, 3000);
 }
-$("runBtn").onclick = openRun;
-$("rStart").onclick = startRun;
-$("rClose").onclick = () => $("runDlg").close();
-$("rForget").onclick = () => { runCfg = null; try { localStorage.removeItem("jt-run"); } catch (e) {} $("rToken").value = ""; openRun(); $("rStatus").textContent = "Token removed from this device."; };
 
 // ---------- PWA ----------
 function net() { $("offline").style.display = navigator.onLine ? "none" : "block"; }
@@ -742,9 +638,21 @@ $("install").onclick = async () => { if (!installEvt) return; installEvt.prompt(
 if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 
 // ---------- Load ----------
+async function fetchJobs(bust) {
+  // GitHub Pages has jobs.json next to the page; on Vercel the backend serves /api/jobs
+  const pages = location.hostname.endsWith(".github.io");
+  const local = bust ? `jobs.json?t=${Date.now()}` : "jobs.json", server = bust ? "/api/jobs?fresh=1" : "/api/jobs";
+  const sources = pages ? [local] : [server, local];
+  for (const src of sources) {
+    try {
+      const r = await fetch(src, { cache: "no-store" });
+      if (r.ok && (r.headers.get("content-type") || "").includes("json")) return await r.json();
+    } catch (e) {}
+  }
+  throw new Error("no jobs");
+}
 function loadJobs(bust) {
-  return fetch(bust ? `jobs.json?t=${Date.now()}` : "jobs.json", { cache: "no-store" })
-  .then((r) => { if (!r.ok) throw new Error(); return r.json(); })
+  return fetchJobs(bust)
   .then((d) => {
     data = d;
     // Show only jobs posted in the last N days (default 7). Jobs with no posting date are kept.
@@ -766,16 +674,15 @@ function loadJobs(bust) {
     const upd = d.updated_at ? new Date(d.updated_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }) : "–";
     $("sub").textContent = `Updated ${upd} IST · auto-updates at ${(d.next_runs_ist || []).join(", ")} · ${d.ai_enabled ? "AI scoring + cover letters on" : "add GROQ_API_KEY for AI"}`;
     renderAll();
-    if (sync && !bust) syncNow();
     return d;
   })
   .catch(() => {
     if (bust) return null;
     $("list").innerHTML = '<div class="empty">No job data yet. Click <b>▶ Find jobs now</b>, or in GitHub: Actions → “Job Agent” → Run workflow.</div>';
-    renderAll(); if (sync) syncNow(); return null;
+    renderAll(); return null;
   });
 }
-loadJobs();
+loadJobs().then(initBackend);
 </script>
 </body>
 </html>

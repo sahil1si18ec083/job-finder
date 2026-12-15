@@ -53,7 +53,9 @@ See [Project Purpose, License, and Use](docs/project-purpose-and-use.md) for add
 | `site/index.html` | Dashboard (tracker, charts, cover letters) |
 | `site/sw.js`, `site/manifest.webmanifest`, `site/icons/` | PWA (install + offline) |
 | `.github/workflows/job-agent.yml` | Hourly check → runs the agent once per time slot, then deploys |
-| `.github/workflows/quality.yml` | Formatting, tests, Clippy and dependency security audit |
+| `.github/workflows/quality.yml` | Formatting, tests, Clippy, dependency audit and backend tests |
+| `api/` | Vercel backend: sign-in, tracker sync, Find jobs now, jobs |
+| `vercel.json` | Vercel settings: serves `site/`, runs `api/` |
 
 ## Change what it searches for
 Edit `profile.json` → `searches`. Each run uses `searches_per_run` lines (default 2) and moves on to the next lines in the following run, so all 16 lines are covered every 2 days while staying inside Groq's free daily tokens. Write them like Google searches, e.g. `site:naukri.com .NET technical lead Hyderabad`.
@@ -119,36 +121,63 @@ Add up to 10 alerts. Good ones:
 - **Cards / Table:** the table view is a sortable grid. Click any column header (Posted, Score, Job title, Company, Location, Source, Status) to sort; click again to reverse.
 - Clicking the **Posted today** card jumps to today's jobs.
 
-## ▶ Find jobs now (one-click run)
-The green **▶ Find jobs now** button on the dashboard starts the Job Agent workflow straight away, so you don't have to wait for the next scheduled run.
+## Your dashboard on Vercel: sign in once, same data on every device
 
-One-time setup on each device:
-1. Create a **fine-grained token** (github.com/settings/personal-access-tokens/new):
-   - Repository access: **Only select repositories** → `job-finder`
-   - Permissions → Repository → **Actions: Read and write**
-   - Pick an expiry (e.g. 1 year) → Generate → copy it.
-2. Click **▶ Find jobs now**, paste the token (the repo is filled in from the site address) → **Run now**.
+The dashboard runs on **Vercel** with a small backend in `api/`. GitHub tokens are stored **only on the server**, so the browser never sees one.
+- **Sign in with GitHub** once on each device (phone, laptop…). It stays signed in for 180 days.
+- **▶ Find jobs now**: one click starts the Job Agent. The button shows *Starting… → Searching… 3:10 → Done* and the new jobs load on their own.
+- **Applied / Interview / Offer** statuses and edited letters are saved on the server, so every device shows the same thing. They're stored as `tracker.json` in a **private** repo.
+- Only GitHub accounts listed in `ALLOWED_USERS` can sign in. Anyone else sees the jobs but can't run searches or see your tracker.
 
-After that it's one click. The button shows *Starting… → Searching… 3:10 → Done*, and the new jobs load on their own.
-- A run takes about 3–6 minutes and uses about 2–3 Groq searches from the free daily limit, so use it when you need fresh jobs now.
-- The token is saved only in that browser, and it can only start or view workflows in this one repo. Use **Forget token** to remove it from a device.
+The GitHub Pages copy (`https://<you>.github.io/job-finder/`) still works as a read-only view, with the tracker saved on that device only.
 
-## Tracker data – same on every device (GitHub as the database)
-By default your statuses (Applied, Interview…) and edited cover letters are saved only in that browser. To keep them **the same on your phone and laptop**, connect a **private** GitHub repo:
+### One-time setup (about 15 minutes)
 
-1. Create a **private** repo, e.g. `job-finder-data` (github.com/new → Private → tick *Add a README*).
-2. Create a **fine-grained token**: Repository access → **Only select repositories** → `job-finder-data`, then Permissions → **Contents: Read and write**.
-3. On the dashboard click **Sync** → enter `your-username/job-finder-data` and the token → **Connect**. Repeat on each device.
+**1. Private data repo.** github.com/new → name `job-finder-data` → **Private** → tick *Add a README* → Create.
 
-How it works:
-- Everything is stored in `tracker.json` in that private repo. Each change is a commit, so you also get full history.
-- The dashboard syncs 2 seconds after each change, when you open the app, and every 2 minutes while it's open.
-- If two devices change things at the same time, both changes are kept. For the same job, the latest change wins.
-- Offline changes are saved on the device and sync when you're back online.
-- Jobs you've tracked stay in the Applied / Interview / Offer tabs even after they drop off the 10-day job list.
-- The dashboard refuses to connect to a public repo. Tokens are stored only in that browser; don't connect on a shared or office computer.
-- **Backup / Restore** still work as a manual export.
-- The dashboard's security policy allows connections only to its own site and `api.github.com`.
+**2. Two fine-grained tokens** (github.com/settings/personal-access-tokens/new). Give each an expiry, e.g. 1 year.
+
+| Token | Repository access | Permission |
+|---|---|---|
+| `GH_ACTIONS_TOKEN` | Only `job-finder` | **Actions: Read and write** |
+| `GH_DATA_TOKEN` | Only `job-finder-data` | **Contents: Read and write** |
+
+**3. Import into Vercel.** vercel.com → **Add New → Project → Import** `job-finder` → **Deploy**. `vercel.json` already sets everything: the site is the `site/` folder, and the backend is the `api/` folder. Note the address Vercel gives you, e.g. `https://job-finder-xyz.vercel.app`.
+
+**4. GitHub sign-in app.** github.com/settings/developers → **OAuth Apps → New OAuth App**:
+- Homepage URL: your Vercel address
+- Authorization callback URL: your Vercel address + `/api/callback`, e.g. `https://job-finder-xyz.vercel.app/api/callback`
+
+Click **Register**, then **Generate a new client secret**.
+
+**5. Environment variables.** Vercel → project → **Settings → Environment Variables**:
+
+| Name | Value |
+|---|---|
+| `GITHUB_CLIENT_ID` | from step 4 |
+| `GITHUB_CLIENT_SECRET` | from step 4 |
+| `SESSION_SECRET` | any random text, 32+ characters (e.g. run `openssl rand -base64 32`) |
+| `ALLOWED_USERS` | your GitHub username, e.g. `sandeep-miriyala` (comma-separate to add more) |
+| `GH_ACTIONS_TOKEN` | token from step 2 |
+| `APP_REPO` | `sandeep-miriyala/job-finder` |
+| `GH_DATA_TOKEN` | token from step 2 |
+| `DATA_REPO` | `sandeep-miriyala/job-finder-data` |
+| `JOBS_URL` | `https://sandeep-miriyala.github.io/job-finder/jobs.json` |
+| `RUN_COOLDOWN_MINUTES` | optional, default `10` (stops accidental double runs) |
+
+Then **Deployments → ⋯ → Redeploy** so the variables take effect.
+
+**6. Use it.** Open your Vercel address → **Sign in with GitHub** → done. Do the same once on your phone. Your existing statuses on each device are uploaded and merged at the first sync.
+
+### Security
+- Tokens live only in Vercel's environment variables. The dashboard's security policy only allows it to talk to its own site.
+- The sign-in cookie is `HttpOnly`, `Secure` and `SameSite=Lax`, and signed with `SESSION_SECRET`. To sign out every device, change `SESSION_SECRET` and redeploy.
+- Changes need both the sign-in cookie and a custom request header, so other sites can't make changes on your behalf.
+- The backend refuses to use a public data repo, and only one search can run at a time.
+- If a token leaks, delete it in GitHub settings, create a new one and update the Vercel variable.
+
+### Tests
+`npm test` runs the backend tests (GitHub is mocked, no network). They also run on every push in the *Rust quality and security* workflow.
 
 ## Privacy
 - Your dashboard and its `jobs.json` are **public web pages**, and they include the cover letters.
