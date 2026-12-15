@@ -34,11 +34,10 @@ Search results can be outdated or inaccurate. Users should verify a listing on i
 
 This is a public repository, and the dashboard and published job data may be publicly accessible. Profile details and job information submitted for scoring or letter generation may be sent to Groq. Do not put secrets, confidential information, or personal details in public files or prompts; keep API keys in GitHub Actions secrets.
 
-## Dashboard backend (Vercel)
-- The dashboard's backend runs on Vercel, under my personal account. Only GitHub accounts listed in `ALLOWED_USERS` can sign in.
-- **▶ Find jobs now** starts the Job Agent workflow with a fine-grained token (*Actions: Read and write* on this repo only).
-- **Tracker sync** saves statuses to a separate **private** repo with a fine-grained token (*Contents: Read and write* on that repo only).
-- Both tokens are stored only as Vercel environment variables, never in the browser or in this repository. GitHub sign-in is used only to confirm who you are; its token isn't kept.
+## Dashboard and GitHub
+- The dashboard is a static GitHub Pages site. It holds no tokens or passwords.
+- **▶ Find jobs now** opens GitHub's own Run workflow page; the run is started by the signed-in GitHub user.
+- Tracker statuses are stored only in each device's browser. Backup and Restore move them between devices as a file.
 
 ## Automated schedules
 
