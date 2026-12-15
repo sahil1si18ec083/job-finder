@@ -1,6 +1,6 @@
-// Service worker: app shell from cache, job list network-first (offline falls back to last saved list)
-const CACHE = "job-tracker-v10";
-const SHELL = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon.svg"];
+// Service worker: app shell + resume from cache, data (jobs + AI news) network-first (offline falls back to last saved list)
+const CACHE = "job-tracker-v11";
+const SHELL = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon.svg", "resume/Sandeep_Miriyala_Resume.pdf"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)));
@@ -19,7 +19,7 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
 
   // Fresh data and pages first, cached copy when offline
-  if (url.pathname.endsWith("jobs.json") || e.request.mode === "navigate") {
+  if (url.pathname.endsWith("jobs.json") || url.pathname.endsWith(".pdf") || e.request.mode === "navigate") {
     e.respondWith(
       fetch(e.request)
         .then((res) => {

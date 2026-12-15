@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
-<title>Job Tracker – Sandeep Miriyala</title>
+<title>Job Tracker & AI News – Sandeep Miriyala</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#000633">
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
@@ -125,6 +125,44 @@
   .runstatus a { color:inherit; font-weight:700; margin-left:6px; }
   .runbtn:disabled { opacity:.75; cursor:wait; }
   .runlog { font-size:13px; color:var(--muted); margin-top:8px; min-height:18px; }
+  /* View switch: Jobs | AI News */
+  .switch { display:inline-flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:#fff; margin-top:14px; }
+  .switch button { border:0; border-radius:0; padding:9px 18px; font-weight:600; }
+  .switch button[aria-pressed="true"] { background:var(--navy); color:#fff; }
+  .resumebtn { border-color:var(--navy); color:var(--navy); font-weight:600; }
+  .attach { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:13px; background:#f1f5ff; border:1px solid #d6e0f5; border-radius:8px; padding:8px 10px; margin:0 0 12px; }
+  .attach a { color:var(--navy); font-weight:600; }
+  /* AI News */
+  .nstats { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px; margin:18px 0; }
+  .nstats button { display:block; text-align:left; padding:12px 14px; border-radius:12px; background:#fff; }
+  .nstats button[aria-pressed="true"] { border-color:var(--navy); box-shadow:inset 0 0 0 1px var(--navy); }
+  .nstats .n { font-size:26px; font-weight:700; }
+  .nstats .l { font-size:12px; color:var(--muted); }
+  .brief { margin:0; padding-left:18px; font-size:14px; line-height:1.5; }
+  .brief li { margin-bottom:6px; }
+  .brief a { font-size:12px; color:var(--brand); margin-left:4px; }
+  .panel h3 small { font-weight:400; color:var(--muted); }
+  .cobars { display:grid; gap:6px; }
+  .cobar { display:grid; grid-template-columns:90px 1fr 32px; align-items:center; gap:8px; font-size:13px; padding:2px 4px; border:0; background:none; border-radius:6px; text-align:left; }
+  .cobar:hover, .cobar[aria-pressed="true"] { background:#eef2f7; }
+  .cobar span.track { height:10px; background:#eef0f4; border-radius:5px; overflow:hidden; }
+  .cobar span.fill { display:block; height:100%; background:var(--brand); border-radius:5px; }
+  .cobar b { text-align:right; }
+  .story { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:8px; }
+  .story a.h { font-weight:600; font-size:15px; color:var(--ink); text-decoration:none; line-height:1.35; }
+  .story a.h:hover { text-decoration:underline; }
+  .story .meta { margin-top:6px; }
+  .cat { font-size:11px; padding:2px 8px; border-radius:999px; font-weight:700; color:#fff; }
+  .tag { font-size:11px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
+  .tag:hover { border-color:var(--navy); }
+  @media (max-width:760px) {
+    .nstats { grid-template-columns:repeat(4,1fr); gap:6px; }
+    .nstats button { padding:8px; border-radius:10px; }
+    .nstats .n { font-size:20px; }
+    .nstats .l { font-size:10px; }
+    .cobar { grid-template-columns:80px 1fr 28px; }
+  }
+  .daygroup { font-size:13px; font-weight:700; color:var(--muted); margin:16px 0 8px; }
   .warn { background:#fff7e6; border:1px solid #f3d19c; border-radius:8px; padding:8px 10px; font-size:13px; margin:8px 0; }
 </style>
 </head>
@@ -140,6 +178,7 @@
     </div>
     <div class="hbtns">
       <a id="runBtn" class="runbtn" target="_blank" rel="noopener noreferrer" title="Opens GitHub. Tap Run workflow there; new jobs load here by themselves.">▶ Find jobs now</a>
+      <a class="btn resumebtn" href="resume/Sandeep_Miriyala_Resume.pdf" download title="Download the resume that goes with every application">📎 Resume</a>
       <button id="install" class="green">Install app</button>
       <button id="export" title="Save your Applied / Interview statuses to a file">Backup</button>
       <button id="import" title="Load statuses from a backup file">Restore</button>
@@ -147,8 +186,12 @@
     </div>
   </header>
   <div id="runStatus" class="runstatus" role="status" aria-live="polite" hidden><span id="runText"></span> <a id="runLink" target="_blank" rel="noopener noreferrer" hidden>View on GitHub</a></div>
-  <div id="offline">You're offline – showing the last saved jobs.</div>
+  <div class="switch" role="group" aria-label="Show">
+    <button type="button" data-show="jobs" aria-pressed="true">Jobs</button><button type="button" data-show="news" aria-pressed="false">AI News</button>
+  </div>
+  <div id="offline">You're offline – showing the last saved data.</div>
 
+  <div id="jobsView">
   <section class="stats" id="stats"></section>
 
   <section class="panels">
@@ -176,6 +219,31 @@
   </div>
 
   <div id="list"><div class="empty">Loading jobs…</div></div>
+  </div>
+
+  <div id="newsView" hidden>
+    <section class="nstats" id="nStats" aria-label="Stories by type"></section>
+    <section class="panels">
+      <div class="panel">
+        <h3>AI briefing <small id="briefAt"></small></h3>
+        <ul class="brief" id="brief"></ul>
+        <h3 style="margin-top:12px">Coming up</h3>
+        <ul class="brief" id="upcoming"></ul>
+      </div>
+      <div class="panel">
+        <h3>Companies in the news</h3>
+        <div class="cobars" id="coBars"></div>
+      </div>
+    </section>
+    <div class="bar2">
+      <label>Company <select id="nCompany"><option value="">All companies</option></select></label>
+      <label>Country <select id="nCountry"><option value="">All countries</option></select></label>
+      <label>Period <select id="nDays"><option value="1">Today</option><option value="3">Last 3 days</option><option value="7" selected>Last 7 days</option></select></label>
+      <input type="text" id="nq" placeholder="Search headlines…" aria-label="Search headlines">
+      <button type="button" id="nReset">Clear filters</button>
+    </div>
+    <div id="newsList"><div class="empty">Loading AI news…</div></div>
+  </div>
 </main>
 
 <dialog id="dlg">
@@ -188,8 +256,10 @@
     <input id="dSubject">
     <label>Cover letter / email</label>
     <textarea id="dLetter" placeholder="No cover letter yet – the agent writes one for new jobs scoring 60+."></textarea>
+    <div class="attach">📎 Attachment: <a href="resume/Sandeep_Miriyala_Resume.pdf" target="_blank" rel="noopener">Sandeep_Miriyala_Resume.pdf</a> <span style="color:var(--muted)">(2 pages)</span></div>
     <div class="foot">
       <button id="dCopy">Copy letter</button>
+      <button id="dShare" class="green" title="Opens your email app with the letter and the resume attached">Email with resume</button>
       <a id="dMail" class="btn">Open in email</a>
       <a id="dApply" class="btn primary" target="_blank" rel="noopener noreferrer">Open job & apply</a>
       <button id="dClose">Close</button>
@@ -547,6 +617,151 @@ function resumeWatch() {
   if (since && Date.now() - since < 25 * 60000) watchForNewJobs(since);
 }
 
+// ---------- Resume attachment ----------
+const RESUME = "resume/Sandeep_Miriyala_Resume.pdf", RESUME_NAME = "Sandeep_Miriyala_Resume.pdf";
+function downloadResume() {
+  const a = document.createElement("a"); a.href = RESUME; a.download = RESUME_NAME; document.body.appendChild(a); a.click(); a.remove();
+}
+// Phone / tablet / Windows: the share sheet opens Gmail or Outlook with the PDF attached.
+// Elsewhere: the resume downloads and your email app opens with the letter, ready to attach.
+$("dShare").onclick = async () => {
+  const to = $("dEmail").value.trim(), subject = $("dSubject").value, body = $("dLetter").value;
+  if (!body.trim()) { toast("Write or paste a letter first"); return; }
+  try {
+    const blob = await (await fetch(RESUME)).blob();
+    const file = new File([blob], RESUME_NAME, { type: "application/pdf" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      if (to) { try { await navigator.clipboard.writeText(to); } catch (e) {} }
+      await navigator.share({ files: [file], title: subject, text: body });
+      if (to) toast("Recruiter email copied – paste it in To");
+      return;
+    }
+  } catch (e) { if (e && e.name === "AbortError") return; }
+  downloadResume();
+  location.href = $("dMail").href;
+  toast("Resume downloaded – attach it to the email that opened");
+};
+
+// ---------- Jobs | AI News switch ----------
+let show = location.hash === "#news" ? "news" : "jobs";
+function setShow(v, push) {
+  show = v;
+  $("jobsView").hidden = v !== "jobs"; $("newsView").hidden = v !== "news";
+  document.querySelectorAll("[data-show]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.show === v)));
+  if (push) history.replaceState(null, "", v === "news" ? "#news" : location.pathname + location.search);
+  if (v === "news") renderNews();
+}
+document.querySelectorAll("[data-show]").forEach((b) => b.addEventListener("click", () => setShow(b.dataset.show, true)));
+addEventListener("hashchange", () => setShow(location.hash === "#news" ? "news" : "jobs", false));
+
+// ---------- AI News ----------
+const CATS = [
+  ["Upcoming", "#7c3aed"], ["Launch & update", "#2563eb"], ["Funding & deals", "#1f8a4c"],
+  ["Policy & rules", "#b45309"], ["Jobs & skills", "#0e7490"], ["Research", "#475569"], ["Other", "#64748b"],
+];
+const catColor = (c) => (CATS.find((x) => x[0] === c) || CATS[6])[1];
+let nf = { company: "", country: "", days: 7, cat: "", q: "" };
+try { nf = { ...nf, ...JSON.parse(localStorage.getItem("jt-news") || "{}") }; } catch (e) {}
+const saveNf = () => { try { localStorage.setItem("jt-news", JSON.stringify(nf)); } catch (e) {} };
+const news = () => (data.news && Array.isArray(data.news.items) ? data.news.items : []).filter((n) => n && safeJobUrl(n.url));
+const istNow = () => new Date().toLocaleString("sv-SE", { timeZone: "Asia/Kolkata" }).slice(0, 16);
+const hoursAgo = (p) => {
+  if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(p || "")) return null;
+  return (Date.parse(istNow().replace(" ", "T") + ":00Z") - Date.parse(p.replace(" ", "T") + ":00Z")) / 3600000;
+};
+const agoText = (p) => {
+  const h = hoursAgo(p);
+  if (h === null) return "";
+  if (h < 1) return h < 0.05 ? "just now" : `${Math.round(h * 60)} min ago`;
+  if (h < 24) return `${Math.floor(h)} h ago`;
+  const d = Math.floor(h / 24);
+  return d === 1 ? "yesterday" : `${d} days ago`;
+};
+const inPeriod = (n) => { const h = hoursAgo(n.published); return h === null || h <= nf.days * 24; };
+// Every filter except the one named, so each dropdown shows counts for the other choices
+const newsFiltered = (except) => news().filter((n) => inPeriod(n) &&
+  (except === "company" || !nf.company || (n.companies || []).includes(nf.company)) &&
+  (except === "country" || !nf.country || (n.countries || []).includes(nf.country)) &&
+  (except === "cat" || !nf.cat || n.category === nf.cat) &&
+  (!nf.q || `${n.title} ${n.source}`.toLowerCase().includes(nf.q.toLowerCase())));
+
+function fillSelect(id, names, key, label) {
+  const pool = newsFiltered(key), count = (v) => pool.filter((n) => (n[key === "company" ? "companies" : "countries"] || []).includes(v)).length;
+  $(id).innerHTML = `<option value="">${label} (${pool.length})</option>` +
+    names.map((v) => `<option value="${esc(v)}"${nf[key] === v ? " selected" : ""}>${esc(v)} (${count(v)})</option>`).join("");
+}
+
+function renderNews() {
+  if (!$("newsView") || $("newsView").hidden) return;
+  const N = data.news || {};
+  const all = news();
+  const companies = Array.isArray(N.companies) && N.companies.length ? N.companies : [...new Set(all.flatMap((n) => n.companies || []))].sort();
+  const countries = Array.isArray(N.countries) && N.countries.length ? N.countries : [...new Set(all.flatMap((n) => n.countries || []))].sort();
+  fillSelect("nCompany", companies, "company", "All companies");
+  fillSelect("nCountry", countries, "country", "All countries");
+  $("nDays").value = String(nf.days); $("nq").value = nf.q;
+
+  // Type tiles (click to filter)
+  const pool = newsFiltered("cat");
+  $("nStats").innerHTML = `<button type="button" data-cat="" aria-pressed="${!nf.cat}"><div class="n">${pool.length}</div><div class="l">All stories</div></button>` +
+    CATS.filter(([c]) => c !== "Other").map(([c, col]) => `<button type="button" data-cat="${esc(c)}" aria-pressed="${nf.cat === c}"><div class="n" style="color:${col}">${pool.filter((n) => n.category === c).length}</div><div class="l">${esc(c)}</div></button>`).join("");
+
+  // Briefing (written by AI from the stored headlines; each point links to its stories)
+  const byId = new Map(all.map((n) => [n.id, n]));
+  const pts = (list) => (Array.isArray(list) ? list : []).map((p) => {
+    const links = (p.ids || []).map((id) => byId.get(id)).filter(Boolean)
+      .map((n) => `<a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.source || "source")}</a>`).join(" ");
+    return `<li>${esc(p.text)}${links}</li>`;
+  }).join("");
+  const b = N.brief || {};
+  $("brief").innerHTML = pts(b.points) || `<li style="list-style:none;margin-left:-18px;color:var(--muted)">${data.ai_enabled ? "The briefing appears after the next run." : "Add GROQ_API_KEY to get a daily AI briefing."}</li>`;
+  const upc = pts(b.upcoming) || all.filter((n) => n.category === "Upcoming").slice(0, 4)
+    .map((n) => `<li><a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer" style="font-size:14px;margin:0;color:var(--ink)">${esc(n.title)}</a></li>`).join("");
+  $("upcoming").innerHTML = upc || '<li style="list-style:none;margin-left:-18px;color:var(--muted)">Nothing announced yet.</li>';
+  $("briefAt").textContent = b.at ? `· ${agoText(b.at)}` : "";
+
+  // Companies bar chart for the chosen period/country/type
+  const cpool = newsFiltered("company");
+  const cc = companies.map((c) => [c, cpool.filter((n) => (n.companies || []).includes(c)).length]).sort((a, b2) => b2[1] - a[1]);
+  const max = Math.max(1, ...cc.map((x) => x[1]));
+  $("coBars").innerHTML = cc.map(([c, k]) => `<button type="button" class="cobar" data-co="${esc(c)}" aria-pressed="${nf.company === c}" title="Show ${esc(c)} news"><span>${esc(c)}</span><span class="track"><span class="fill" style="width:${(k / max) * 100}%"></span></span><b>${k}</b></button>`).join("") || '<p class="note">No companies yet.</p>';
+
+  // Stories, grouped by day
+  const list = newsFiltered("").sort((a, b2) => (b2.published || "").localeCompare(a.published || ""));
+  if (!all.length) {
+    $("newsList").innerHTML = '<div class="empty">No AI news yet. It is added on the next run (▶ Find jobs now, or wait for the next automatic run).</div>';
+    return;
+  }
+  if (!list.length) { $("newsList").innerHTML = '<div class="empty">No stories match. Try another company or country, a longer period, or Clear filters.</div>'; return; }
+  let day = "", html = "";
+  const dayLabel = (d) => { const a = ageDays(d); return a === 0 ? "Today" : a === 1 ? "Yesterday" : new Date(d + "T00:00:00").toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" }); };
+  for (const n of list.slice(0, 200)) {
+    const d = (n.published || n.first_seen || "").slice(0, 10);
+    if (d !== day) { day = d; html += `<h3 class="daygroup">${esc(d ? dayLabel(d) : "Undated")}</h3>`; }
+    html += `<article class="story">
+      <a class="h" href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a>
+      <div class="meta"><span class="cat" style="background:${catColor(n.category)}">${esc(n.category)}</span>
+        <span>${esc(n.source)}${n.published ? " · " + esc(agoText(n.published)) : ""}</span>
+        ${(n.companies || []).map((c) => `<button type="button" class="tag" data-co="${esc(c)}">${esc(c)}</button>`).join("")}
+        ${(n.countries || []).map((c) => `<button type="button" class="tag" data-ct="${esc(c)}">${esc(c)}</button>`).join("")}
+      </div>
+    </article>`;
+  }
+  if (list.length > 200) html += `<p class="note">Showing the newest 200 of ${list.length}. Narrow by company or country to see the rest.</p>`;
+  $("newsList").innerHTML = html;
+}
+const setNf = (k, v) => { nf[k] = v; saveNf(); renderNews(); };
+$("nCompany").addEventListener("change", (e) => setNf("company", e.target.value));
+$("nCountry").addEventListener("change", (e) => setNf("country", e.target.value));
+$("nDays").addEventListener("change", (e) => setNf("days", +e.target.value || 7));
+$("nq").addEventListener("input", (e) => setNf("q", e.target.value));
+$("nReset").addEventListener("click", () => { nf = { company: "", country: "", days: 7, cat: "", q: "" }; saveNf(); renderNews(); });
+$("newsView").addEventListener("click", (e) => {
+  const c = e.target.closest("[data-cat]"); if (c) setNf("cat", nf.cat === c.dataset.cat ? "" : c.dataset.cat);
+  const co = e.target.closest("[data-co]"); if (co) { setNf("company", nf.company === co.dataset.co ? "" : co.dataset.co); }
+  const ct = e.target.closest("[data-ct]"); if (ct) { setNf("country", nf.country === ct.dataset.ct ? "" : ct.dataset.ct); }
+});
+
 // ---------- PWA ----------
 function net() { $("offline").style.display = navigator.onLine ? "none" : "block"; }
 addEventListener("online", net); addEventListener("offline", net); net();
@@ -583,7 +798,7 @@ function loadJobs(bust) {
       .map((j) => ({ ...j, url: safeJobUrl(j.url) }));
     const upd = d.updated_at ? new Date(d.updated_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }) : "–";
     $("sub").textContent = `Updated ${upd} IST · auto-updates at ${(d.next_runs_ist || []).join(", ")} · ${d.ai_enabled ? "AI scoring + cover letters on" : "add GROQ_API_KEY for AI"}`;
-    renderAll();
+    renderAll(); renderNews();
     return d;
   })
   .catch(() => {
@@ -592,6 +807,7 @@ function loadJobs(bust) {
     renderAll(); return null;
   });
 }
+setShow(show, false);
 loadJobs().then(resumeWatch);
 </script>
 </body>

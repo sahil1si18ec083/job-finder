@@ -1,4 +1,4 @@
-# Job Tracker – Rust Job Agent + Dashboard (PWA)
+# Job Tracker + AI News – Rust Job Agent + Dashboard (PWA)
 
 > ### ⚠️ Personal project – built only in my own free time
 > **This project was created and is maintained by me personally, only in my own free time, outside working hours.**
@@ -16,9 +16,10 @@ Four times a day (around 10 AM, 1 PM, 4 PM and 8 PM IST) a GitHub Action runs a 
 2. Removes duplicates, irrelevant and old postings (older than 10 days), and keeps history from earlier runs.
 3. Scores every new job against your profile (keywords + Groq AI) with a reason and missing skills.
 4. Writes a **cover letter / application email** for the best new jobs (score 60+), and picks up a **recruiter email** when the posting shows one.
-5. Publishes your dashboard to GitHub Pages.
+5. Collects **AI news** by company and country (free Google News RSS) and writes a short **AI briefing**.
+6. Publishes your dashboard to GitHub Pages.
 
-The dashboard tracks **Not applied, Applied, Applied today, Interviews, Offers, Rejected**, shows applications per day, jobs by source, and opens each cover letter ready to copy or send from your email app. It installs as an app (PWA) and works offline.
+The dashboard tracks **Not applied, Applied, Applied today, Interviews, Offers, Rejected**, shows applications per day, jobs by source, and opens each cover letter ready to send from your email app **with your resume attached**. The **AI News** view shows AI updates and upcoming launches around the world, filtered by company, country and type. It installs as an app (PWA) and works offline.
 
 You apply yourself – the agent never logs in to any site or applies for you.
 
@@ -50,7 +51,9 @@ See [Project Purpose, License, and Use](docs/project-purpose-and-use.md) for add
 | `agent/Cargo.toml` | Rust dependencies |
 | `profile.json` | **Your settings** – name, email, summary, search lines, skills, limits. `phone` is optional; leave it out to keep your number off the public dashboard |
 | `.github/workflows/fork-report.yml` | Daily email listing who forked or starred the repo (needs `GMAIL_USER` and `GMAIL_APP_PASSWORD` secrets) |
-| `site/index.html` | Dashboard (tracker, charts, cover letters) |
+| `agent/src/news.rs` | AI news: Google News RSS by country and company, tagging, AI briefing |
+| `site/index.html` | Dashboard: Jobs (tracker, charts, cover letters) and AI News |
+| `site/resume/Sandeep_Miriyala_Resume.pdf` | The resume attached to applications (public, **no phone number**) |
 | `site/sw.js`, `site/manifest.webmanifest`, `site/icons/` | PWA (install + offline) |
 | `.github/workflows/job-agent.yml` | Hourly check → runs the agent once per time slot, then deploys |
 | `.github/workflows/quality.yml` | Formatting, tests, Clippy and dependency security audit |
@@ -126,6 +129,26 @@ Leave the dashboard open, or come back to it: it checks every 30 seconds and loa
 
 On your phone, the button opens the GitHub app or github.com. Both have the Run workflow button.
 
+## Resume attachment
+Open a job's **Cover letter**, then **Email with resume**:
+- **Phone, tablet and Windows:** your share sheet opens. Pick Gmail or Outlook, and the email opens with the letter and `Sandeep_Miriyala_Resume.pdf` attached. The recruiter email is copied, so paste it in **To**.
+- **Other computers:** the resume downloads and your email app opens with the letter. Attach the downloaded file.
+
+The **📎 Resume** button at the top downloads it any time. To update it, replace `site/resume/Sandeep_Miriyala_Resume.pdf` with a file of the same name and push. This file is public (anyone with the link can download it), so it has no phone number.
+
+## AI News
+Switch to **AI News** at the top (or open `…/job-finder/#news`). Every run:
+- searches Google News (free, no key) for **AI + each country** and **each company + AI**, last 7 days;
+- tags each story with the **companies** and **countries** its headline mentions (stories with no country are **Global**) and a type: **Upcoming, Launch & update, Funding & deals, Policy & rules, Jobs & skills, Research**;
+- asks Groq once for a 5-point **AI briefing** plus **Coming up**, using only those headlines, each point linked to its story.
+
+Filter by **Company**, **Country**, **Period** (today / 3 / 7 days), type tiles, or search. Click a company bar or any tag to filter by it. Filters are remembered on each device.
+
+Change the companies and countries in `profile.json` → `news`. Each needs a `name`; `matches` lists extra words that tag a headline (e.g. `"gemini"` for Google). For a country, `edition` picks the Google News English edition (`IN`, `US`, `GB`, `CA`, `AU`, `SG`…; others use `US`). Short codes like `US`, `UK`, `EU`, `TCS` only count in capitals. Set `"enabled": false` to turn the news off.
+
+## Database
+There is **one database: `jobs.json`** on your GitHub Pages site. It holds the jobs, run history and AI news. Each run reads the live file, adds new data, drops old data (jobs after 10 days, news after 7) and publishes it again. Nothing to sign up for, no extra secrets. Your Applied / Interview statuses stay in each device's browser (see below).
+
 ## Tracker data (Applied, Interview, Offer…)
 Statuses and edited letters are saved **in the browser on each device**. Nothing secret is stored anywhere.
 
@@ -139,8 +162,11 @@ Jobs you've tracked stay in the Applied / Interview / Offer tabs even after they
 - The agent sends the profile summary and job details to Groq for scoring. Cover-letter requests also include the candidate name and contact details configured in `profile.json`. Keep `GROQ_API_KEY` in GitHub Actions secrets, never in the profile.
 - Leave `phone` out of `profile.json` (the default). Cover letters then end with your name and email only. Each run also removes any phone number found in saved cover letters.
 - Add your phone number by hand when you send an application.
+- `site/resume/Sandeep_Miriyala_Resume.pdf` is public. Keep it free of your phone number and home address.
+- AI News stores only headlines, source names and links. Google News links open the original article.
 
 ## Good to know
+- AI News adds about 20 Google News requests and one small Groq call per run. If Google News is unreachable, the last news is kept.
 - One day uses about 8 web searches. When `gpt-oss-120b` reaches its daily limit the agent switches to `gpt-oss-20b`; scoring and letters run on Qwen to save search tokens. If every model hits a limit, the run continues with keyword scores.
 - AI web search can occasionally return an old or filled posting. Check the original job page before applying.
 - Recruiter emails appear only when the posting itself shows one – the agent never guesses emails.

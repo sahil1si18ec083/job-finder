@@ -38,17 +38,250 @@
   ],
   "searches_per_run": 2,
   "alert_feeds": [],
-  "core_skills": [".net", "c#", "asp.net", "web api", "sql server", "entity framework", "python", "fastapi", "microservices", "azure"],
-  "ai_skills": ["langchain", "langgraph", "rag", "llm", "generative ai", "genai", "gen ai", "agentic", "openai", "prompt engineering", "vector"],
-  "good_titles": ["lead", "senior", "architect", "principal", "ai engineer", "genai", "generative ai", "manager"],
-  "good_locations": ["hyderabad", "bangalore", "bengaluru", "remote", "india"],
-  "domain_bonus": ["bank", "bfsi", "fintech", "financial", "insurance", "compliance"],
-  "exclude": ["fresher", "internship", "trainee", "sales executive", "telecaller", "data entry", "0-1 years", "0-2 years"],
+  "core_skills": [
+    ".net",
+    "c#",
+    "asp.net",
+    "web api",
+    "sql server",
+    "entity framework",
+    "python",
+    "fastapi",
+    "microservices",
+    "azure"
+  ],
+  "ai_skills": [
+    "langchain",
+    "langgraph",
+    "rag",
+    "llm",
+    "generative ai",
+    "genai",
+    "gen ai",
+    "agentic",
+    "openai",
+    "prompt engineering",
+    "vector"
+  ],
+  "good_titles": [
+    "lead",
+    "senior",
+    "architect",
+    "principal",
+    "ai engineer",
+    "genai",
+    "generative ai",
+    "manager"
+  ],
+  "good_locations": [
+    "hyderabad",
+    "bangalore",
+    "bengaluru",
+    "remote",
+    "india"
+  ],
+  "domain_bonus": [
+    "bank",
+    "bfsi",
+    "fintech",
+    "financial",
+    "insurance",
+    "compliance"
+  ],
+  "exclude": [
+    "fresher",
+    "internship",
+    "trainee",
+    "sales executive",
+    "telecaller",
+    "data entry",
+    "0-1 years",
+    "0-2 years"
+  ],
   "max_post_age_days": 10,
   "keep_days": 10,
   "dashboard_min_score": 40,
   "require_skill_match": true,
   "max_ai_scores_per_run": 30,
   "max_cover_letters_per_run": 8,
-  "min_score_for_cover_letter": 60
+  "min_score_for_cover_letter": 60,
+  "news": {
+    "enabled": true,
+    "topic": "AI",
+    "keep_days": 7,
+    "max_items": 400,
+    "ai_briefing": true,
+    "countries": [
+      {
+        "name": "India",
+        "edition": "IN",
+        "matches": [
+          "india",
+          "indian",
+          "bengaluru",
+          "bangalore",
+          "hyderabad",
+          "meity"
+        ]
+      },
+      {
+        "name": "United States",
+        "edition": "US",
+        "matches": [
+          "us",
+          "u.s.",
+          "usa",
+          "american",
+          "united states",
+          "white house",
+          "silicon valley"
+        ]
+      },
+      {
+        "name": "United Kingdom",
+        "edition": "GB",
+        "matches": [
+          "uk",
+          "u.k.",
+          "britain",
+          "british",
+          "london"
+        ]
+      },
+      {
+        "name": "European Union",
+        "edition": "US",
+        "matches": [
+          "eu",
+          "europe",
+          "european"
+        ]
+      },
+      {
+        "name": "China",
+        "edition": "US",
+        "matches": [
+          "china",
+          "chinese",
+          "beijing"
+        ]
+      },
+      {
+        "name": "Japan",
+        "edition": "US",
+        "matches": [
+          "japan",
+          "japanese",
+          "tokyo"
+        ]
+      },
+      {
+        "name": "Singapore",
+        "edition": "SG",
+        "matches": [
+          "singapore"
+        ]
+      },
+      {
+        "name": "UAE",
+        "edition": "US",
+        "matches": [
+          "uae",
+          "dubai",
+          "abu dhabi",
+          "emirates"
+        ]
+      },
+      {
+        "name": "Canada",
+        "edition": "CA",
+        "matches": [
+          "canada",
+          "canadian"
+        ]
+      },
+      {
+        "name": "Australia",
+        "edition": "AU",
+        "matches": [
+          "australia",
+          "australian"
+        ]
+      }
+    ],
+    "companies": [
+      {
+        "name": "OpenAI",
+        "matches": [
+          "openai",
+          "chatgpt",
+          "sam altman"
+        ]
+      },
+      {
+        "name": "Google",
+        "matches": [
+          "google",
+          "gemini",
+          "deepmind",
+          "alphabet"
+        ]
+      },
+      {
+        "name": "Microsoft",
+        "matches": [
+          "microsoft",
+          "copilot",
+          "azure"
+        ]
+      },
+      {
+        "name": "Anthropic",
+        "matches": [
+          "anthropic",
+          "claude"
+        ]
+      },
+      {
+        "name": "Meta",
+        "matches": [
+          "meta",
+          "llama",
+          "zuckerberg"
+        ]
+      },
+      {
+        "name": "NVIDIA",
+        "matches": [
+          "nvidia"
+        ]
+      },
+      {
+        "name": "Amazon",
+        "matches": [
+          "amazon",
+          "aws"
+        ]
+      },
+      {
+        "name": "Apple",
+        "matches": [
+          "apple"
+        ]
+      },
+      {
+        "name": "TCS",
+        "matches": [
+          "tcs",
+          "tata consultancy"
+        ]
+      },
+      {
+        "name": "Infosys",
+        "matches": [
+          "infosys"
+        ]
+      }
+    ]
+  }
 }
