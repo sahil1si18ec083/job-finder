@@ -1343,6 +1343,11 @@ async fn main() -> Result<()> {
 
     // Keep only recent postings. Relative dates ("3 days ago") become real dates for the dashboard.
     let today_d = now.date_naive();
+
+    // Counters for the end-of-run diagnostic summary.
+    let total_discovered = found.len();
+    let mut skill_rejected = 0usize;
+
     // Drop jobs that mention none of your skills (e.g. building architects, sales, writers)
     if p.require_skill_match {
         let before = found.len();
@@ -1353,12 +1358,14 @@ async fn main() -> Result<()> {
                 .chain(p.ai_skills.iter())
                 .any(|s| has_word(&text, s))
         });
+        skill_rejected = before - found.len();
         println!(
             "Match at least one of your skills: {} of {}",
             found.len(),
             before
         );
     }
+    let passed_skill = found.len();
     let before = found.len();
     found.retain_mut(|j| match post_age_days(&j.posted, today_d) {
         Some(age) if age > p.max_post_age_days => false,
@@ -1370,6 +1377,8 @@ async fn main() -> Result<()> {
         }
         None => true,
     });
+    let date_rejected = before - found.len();
+    let passed_date = found.len();
     println!(
         "Posted in the last {} days: {} of {} (older ones dropped)",
         p.max_post_age_days,
@@ -1398,19 +1407,37 @@ async fn main() -> Result<()> {
     let mut fresh: Vec<Job> = vec![];
     let mut seen_now: HashMap<String, ()> = HashMap::new();
     let found_count = found.len();
+    let mut already_existing = 0usize;
+    let mut duplicate_in_run = 0usize;
     for j in found {
         let k = format!("{}|{}", j.title.to_lowercase(), j.company.to_lowercase());
         if seen_now.contains_key(&j.id) || seen_now.contains_key(&k) {
+            duplicate_in_run += 1;
             continue;
         }
         seen_now.insert(j.id.clone(), ());
         seen_now.insert(k.clone(), ());
         if let Some(&i) = known_ids.get(&j.id).or_else(|| known_keys.get(&k)) {
+            already_existing += 1;
             db.jobs[i].last_seen = today.clone();
         } else {
             fresh.push(j);
         }
     }
+
+    let new_count = fresh.len();
+    println!("\n========== JOB SEARCH SUMMARY ==========");
+    println!("Total jobs discovered:       {}", total_discovered);
+    println!("Passed skill matching:       {}", passed_skill);
+    println!("Passed date filtering:       {}", passed_date);
+    println!("Already existing:            {}", already_existing);
+    println!("Duplicate in current run:    {}", duplicate_in_run);
+    println!("New jobs added:              {}", new_count);
+    println!(
+        "Rejected jobs:               {}",
+        skill_rejected + date_rejected
+    );
+    println!("========================================\n");
 
     // 4. Score new jobs without requesting job-board pages directly.
     for j in fresh.iter_mut() {
@@ -1449,7 +1476,6 @@ async fn main() -> Result<()> {
     }
 
     // 7. Merge, drop old jobs, save
-    let new_count = fresh.len();
     db.jobs.extend(fresh);
     let cutoff = (now - Duration::days(p.keep_days))
         .format("%Y-%m-%d")
