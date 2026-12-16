@@ -1,10 +1,8 @@
-
 {
   "name": "Sahil Kumar",
   "email": "sahil.kr0207@gmail.com",
   "experience_years": 4.3,
-  "summary": "Software Engineer with 4.3 years of professional experience developing cloud-based applications and backend services using Golang and Python. Experienced in REST APIs, microservices, distributed systems, Kafka, OpenSearch, PostgreSQL, Redis, MongoDB, AWS, Docker, Kubernetes, Terraform and Jenkins. Hands-on with LLM integration, Claude API, OpenAI API, prompt engineering, RAG, vector search, embeddings, AI agents, tool use and MCP. Targets: SDE-2, Backend Engineer, Golang Engineer, Senior Software Engineer, Platform Engineer and AI Backend Engineer roles in Bengaluru, Hyderabad, Pune or remote.",
-
+  "summary": "Software Engineer with 4.3 years of professional experience developing cloud-based applications and backend services using Golang and Python. Experienced in REST APIs, microservices, distributed systems, Kafka, OpenSearch, PostgreSQL, Redis, MongoDB, AWS, Docker, Kubernetes, Terraform and Jenkins. Hands-on with LLM integration, Claude API, OpenAI API, prompt engineering, RAG, vector search, embeddings, AI agents, tool use and MCP.\nTargets: SDE-2, Backend Engineer, Golang Engineer, Senior Software Engineer, Platform Engineer and AI Backend Engineer roles in Bengaluru, Hyderabad, Pune or remote.",
   "searches": [
     "site:linkedin.com/jobs Backend Engineer Golang India",
     "site:linkedin.com/jobs Backend Developer Go Kafka India",
@@ -41,17 +39,34 @@
     "site:linkedin.com/jobs AI Engineer LangGraph MCP India",
     "site:linkedin.com/jobs Python FastAPI Backend Engineer India",
     "site:linkedin.com/posts #hiring GenAI Engineer India",
-    "site:linkedin.com/jobs Backend Engineer Distributed Systems AWS India"
+    "site:linkedin.com/jobs Backend Engineer Distributed Systems AWS India",
+    "site:linkedin.com/jobs Backend Engineer Go Microservices Bengaluru Hyderabad Pune",
+    "site:linkedin.com/jobs Backend Developer Golang Kafka Redis India",
+    "site:linkedin.com/jobs Golang Developer Backend India",
+    "site:linkedin.com/jobs Software Engineer Backend Go India",
+    "site:linkedin.com/jobs Full Stack Developer Golang React India",
+    "site:linkedin.com/jobs Node.js Backend Developer Express MongoDB India",
+    "site:linkedin.com/jobs Node.js Backend Engineer Bengaluru Hyderabad Pune",
+    "site:linkedin.com/jobs Software Development Engineer 2 Backend India",
+    "site:linkedin.com/jobs SDE 2 Golang Backend Pune Bengaluru Hyderabad",
+    "site:foundit.in Backend Engineer Golang India",
+    "site:naukri.com Node.js Backend Developer India",
+    "site:hirist.tech Software Engineer Backend Go India",
+    "site:instahyre.com Full Stack Developer Go India"
   ],
-
   "searches_per_run": 2,
   "alert_feeds": [],
-
   "core_skills": [
     "golang",
     "go",
     "python",
     "javascript",
+    "node.js",
+    "nodejs",
+    "express.js",
+    "express",
+    "react",
+    "react.js",
     "rest api",
     "restful api",
     "backend development",
@@ -89,7 +104,6 @@
     "git",
     "github"
   ],
-
   "ai_skills": [
     "generative ai",
     "genai",
@@ -125,7 +139,6 @@
     "real-time ai",
     "llm evaluation"
   ],
-
   "good_titles": [
     "software development engineer ii",
     "software development engineer",
@@ -139,6 +152,20 @@
     "go developer",
     "senior software engineer",
     "software engineer",
+    "software engineer backend",
+    "software engineer - backend",
+    "software engineer, backend",
+    "backend engineer",
+    "backend developer",
+    "backend platform engineer",
+    "node.js backend developer",
+    "nodejs developer",
+    "node.js engineer",
+    "full stack developer",
+    "full stack engineer",
+    "full stack developer golang",
+    "golang backend engineer",
+    "software development engineer 2",
     "platform engineer",
     "distributed systems engineer",
     "cloud engineer",
@@ -150,7 +177,6 @@
     "llm engineer",
     "python backend engineer"
   ],
-
   "good_locations": [
     "bangalore",
     "bengaluru",
@@ -159,7 +185,6 @@
     "remote",
     "india"
   ],
-
   "domain_bonus": [
     "saas",
     "multi-tenant",
@@ -181,7 +206,6 @@
     "payment systems",
     "developer tools"
   ],
-
   "exclude": [
     "fresher",
     "internship",
@@ -194,7 +218,6 @@
     "frontend only",
     "manual testing"
   ],
-
   "max_post_age_days": 7,
   "keep_days": 15,
   "dashboard_min_score": 40,
@@ -202,14 +225,12 @@
   "max_ai_scores_per_run": 30,
   "max_cover_letters_per_run": 8,
   "min_score_for_cover_letter": 60,
-
   "news": {
     "enabled": true,
     "topic": "AI",
     "keep_days": 7,
     "max_items": 400,
     "ai_briefing": true,
-
     "countries": [
       {
         "name": "India",
@@ -309,7 +330,6 @@
         ]
       }
     ],
-
     "companies": [
       {
         "name": "OpenAI",
